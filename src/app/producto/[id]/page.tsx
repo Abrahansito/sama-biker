@@ -1,0 +1,94 @@
+import type { Metadata } from "next";
+import { CheckCircle2 } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ProductGallery } from "@/components/product-gallery";
+import { ProductWhatsApp } from "@/components/product-whatsapp";
+import { products } from "@/data/products";
+import { siteUrl } from "@/lib/site-url";
+import { formatPrice, productPath } from "@/lib/store";
+
+export function generateStaticParams() {
+  return products.map(({ id }) => ({ id }));
+}
+
+export async function generateMetadata({ params }: PageProps<"/producto/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const product = products.find((entry) => entry.id === id);
+  if (!product) notFound();
+
+  const title = product.name;
+  const description = product.description ?? `Consulta disponibilidad de ${product.name} con Sama Bikers.`;
+
+  return {
+    title,
+    description,
+    ...(siteUrl && { alternates: { canonical: productPath(id) } }),
+    openGraph: {
+      title: `${title} | SAMA BIKERS`,
+      description,
+      ...(siteUrl && { url: productPath(id) }),
+      images: [{ url: encodeURI(product.images[0]), alt: title }],
+    },
+  };
+}
+
+function ProductBreadcrumb({ category }: { category?: string }) {
+  return (
+    <nav aria-label="Ruta del producto" className="breadcrumb">
+      <Link href="/catalogo">Catálogo</Link>
+      {category && <><span aria-hidden="true">/</span><span>{category}</span></>}
+    </nav>
+  );
+}
+
+function ProductLoading() {
+  return (
+    <>
+      <ProductBreadcrumb />
+      <div className="detail-grid">
+        <div className="detail-image" aria-hidden="true" />
+        <p className="muted" role="status">Cargando producto…</p>
+      </div>
+    </>
+  );
+}
+
+async function ProductDetails({ params }: Pick<PageProps<"/producto/[id]">, "params">) {
+  const { id } = await params;
+  const product = products.find((entry) => entry.id === id);
+  if (!product) notFound();
+
+  return (
+    <>
+      <ProductBreadcrumb category={product.category} />
+      <div className="detail-grid">
+        <ProductGallery key={product.id} product={product} />
+        <section className="detail-copy" aria-labelledby="product-title">
+          <p className="eyebrow">{product.category}</p>
+          <h1 id="product-title">{product.name}</h1>
+          <p className="detail-price">{formatPrice(product.price)}</p>
+          {product.description && <div className="detail-description"><h2>Descripción</h2><p>{product.description}</p></div>}
+          {product.features?.length ? (
+            <div className="detail-features">
+              <h2>Especificaciones</h2>
+              <ul>{product.features.map((feature) => <li key={feature}><CheckCircle2 size={17} aria-hidden="true" />{feature}</li>)}</ul>
+            </div>
+          ) : null}
+          <ProductWhatsApp product={product} origin={siteUrl} />
+        </section>
+      </div>
+    </>
+  );
+}
+
+export default function ProductPage({ params }: PageProps<"/producto/[id]">) {
+  return (
+    <div className="shell inner-page detail-page">
+      <Suspense fallback={<ProductLoading />}>
+        <ProductDetails params={params} />
+      </Suspense>
+    </div>
+  );
+}

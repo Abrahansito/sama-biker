@@ -1,36 +1,33 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SAMA BIKERS
 
-## Getting Started
+Catálogo de repuestos y accesorios para moto, migrado de Angular a Next.js. Las consultas se atienden por WhatsApp; el sitio no procesa pedidos ni pagos.
 
-First, run the development server:
+## Desarrollo local
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Requiere Node.js 22 y pnpm 12. En PowerShell, desde este directorio:
+
+```powershell
+pnpm.cmd install --frozen-lockfile
+pnpm.cmd dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abre `http://localhost:3000` o la URL que indique Next.js. Para validar los cambios:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```powershell
+pnpm.cmd lint
+pnpm.cmd build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Para ejecutar las pruebas del catálogo, el menú móvil y WhatsApp en Chromium:
 
-## Learn More
+```powershell
+pnpm.cmd exec playwright install chromium
+pnpm.cmd test:e2e
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Catálogo y contacto
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `src/data/products.ts` contiene los productos, las categorías y las rutas de sus fotos. Las fichas mantienen los identificadores que usaba Angular.
+- `src/lib/store.ts` contiene el número de atención y el formato de los mensajes. Confirma el número y los datos del negocio antes de publicar.
+- Configura `SITE_URL` con el origen HTTPS público del sitio (sin ruta) antes de compilar para producción. En Vercel se puede usar, como respaldo, `VERCEL_PROJECT_PRODUCTION_URL` si la plataforma expone esa variable. La URL pública se usa para los enlaces de producto y sus metadatos Open Graph.
+- WhatsApp abre un mensaje con el nombre, la referencia, el precio y el enlace de la ficha. No adjunta la foto ni envía el mensaje automáticamente. Si WhatsApp muestra una vista previa, utiliza los metadatos de la ficha pública.

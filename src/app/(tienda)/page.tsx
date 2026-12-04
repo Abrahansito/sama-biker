@@ -1,10 +1,9 @@
 import { ArrowRight, ChevronDown, ShieldCheck, Truck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { ProductCard } from "@/components/product-card";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
-import { products } from "@/data/products";
+import { listPublishedProducts } from "@/lib/catalog-repository";
 import { siteUrl } from "@/lib/site-url";
 import { whatsappLink } from "@/lib/store";
 
@@ -16,13 +15,15 @@ const benefits = [
 
 const heroPoster = "/imagen/inicio-poster.jpg";
 
-export default function Home() {
+export default async function Home() {
+  const featured = await listPublishedProducts(true);
   return (
     <>
       <link rel="preload" as="image" href={heroPoster} fetchPriority="high" />
-      <section className="hero" aria-labelledby="hero-title" style={{ "--hero-poster": `url(${heroPoster})` } as CSSProperties}>
-        <video className="hero-video" poster={heroPoster} autoPlay muted loop playsInline src="/video/moto-hero.mp4" aria-hidden="true" />
-        <div className="hero-shade" />
+      <section className="hero" aria-labelledby="hero-title">
+        <div className="hero-media" aria-hidden="true" style={{ backgroundImage: `url(${heroPoster})` }}>
+          <video className="hero-video" poster={heroPoster} autoPlay muted loop playsInline src="/video/moto-hero.mp4" />
+        </div>
         <div className="hero-copy shell">
           <h1 className="display" id="hero-title">SAMA <span className="accent">BIKERS</span></h1>
           <p>
@@ -34,20 +35,22 @@ export default function Home() {
             <Link href="/contacto" className="button button--outline">Contáctanos</Link>
           </div>
         </div>
-        <a href="#destacados" className="hero-down" aria-label="Ver productos destacados">
-          <span>Destacados</span>
-          <ChevronDown size={32} aria-hidden="true" />
-        </a>
+        {featured.length > 0 && (
+          <a href="#destacados" className="hero-down" aria-label="Ver productos destacados">
+            <span>Destacados</span>
+            <ChevronDown size={32} aria-hidden="true" />
+          </a>
+        )}
       </section>
 
-      <section className="section featured" id="destacados" aria-labelledby="featured-title">
+      <section className="section featured" id="destacados" aria-labelledby="featured-title" hidden={!featured.length}>
         <div className="shell">
           <div className="section-heading">
             <p className="eyebrow">Novedades</p>
             <h2 className="display" id="featured-title">Productos <span className="muted">destacados</span></h2>
           </div>
           <div className="product-grid featured-grid">
-            {products.map((product) => <ProductCard key={product.id} product={product} origin={siteUrl} />)}
+            {featured.map((product) => <ProductCard key={product.id} product={product} origin={siteUrl} />)}
           </div>
           <div className="section-action">
             <Link href="/catalogo" className="button button--outline">Ver todo el catálogo</Link>

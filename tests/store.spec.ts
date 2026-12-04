@@ -4,6 +4,21 @@ async function expectNoOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 }
 
+test("el panel tiene estilo propio y protege la edición sin una sesión de administrador", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin?nuevo=1");
+  await expect(page.getByRole("heading", { name: "Administración", exact: true })).toBeVisible();
+  await expect(page.getByRole("main")).toHaveCSS("background-color", "rgb(244, 245, 248)");
+  await expect(page.locator(".site-header, .site-footer")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Guardar producto" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Productos", exact: true })).toHaveCount(0);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expectNoOverflow(page);
+  await page.screenshot({ path: testInfo.outputPath("admin-acceso-movil.png") });
+  await page.getByRole("link", { name: "Volver a la tienda" }).click();
+  await expect(page.locator(".site-header")).toBeVisible();
+});
+
 test("los accesos al chat muestran el icono en todas las vistas", async ({ page }) => {
   await page.route("https://www.google.com/maps**", (route) => route.fulfill({ body: "Mapa" }));
   for (const width of [1280, 390]) {
@@ -31,11 +46,10 @@ test("el fondo móvil mantiene el oscurecimiento al cambiar de escena y bajar", 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const video = page.locator(".hero-video");
-  const shade = page.locator(".hero-shade");
+  const media = page.locator(".hero-media");
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeGreaterThan(0);
-  await expect(video).toHaveCSS("z-index", "0");
-  await expect(shade).toHaveCSS("z-index", "1");
-  await expect(page.locator(".hero-copy")).toHaveCSS("z-index", "2");
+  await expect(media).toHaveCSS("z-index", "0");
+  await expect(page.locator(".hero-copy")).toHaveCSS("z-index", "1");
   for (const time of [1, 3, 5]) {
     await video.evaluate((element: HTMLVideoElement, target) => {
       element.pause();
@@ -45,14 +59,15 @@ test("el fondo móvil mantiene el oscurecimiento al cambiar de escena y bajar", 
         element.currentTime = target;
       });
     }, time);
-    await expect(shade).toHaveCSS("opacity", "0.84");
+    await expect(media).toHaveCSS("filter", "brightness(0.16)");
   }
   await page.evaluate(() => window.scrollTo(0, 100));
   await expect(page.getByRole("banner")).toHaveClass(/site-header--solid/);
-  await expect(shade).toHaveCSS("opacity", "0.84");
+  await expect(page.getByRole("banner")).toHaveCSS("backdrop-filter", "none");
+  await expect(media).toHaveCSS("filter", "brightness(0.16)");
 
   await page.setViewportSize({ width: 1280, height: 844 });
-  await expect(shade).toHaveCSS("opacity", "0.76");
+  await expect(media).toHaveCSS("filter", "brightness(0.24)");
 });
 
 test("filtros y botones responden sin animar cuando se pide movimiento reducido", async ({ page }) => {
@@ -137,6 +152,7 @@ test("inicio estable en primera visita y recarga sin caché", async ({ page }, t
 
     const video = page.locator(".hero-video");
     await expect(video).toHaveAttribute("poster", "/imagen/inicio-poster.jpg");
+    await expect(page.locator(".hero-media")).toHaveCSS("filter", "brightness(0.24)");
     await expect(page.locator('link[rel="preload"][as="font"]')).toHaveCount(2);
     await expect.poll(() => page.evaluate(() => {
       const fonts = ["#hero-title", "body"].map((selector) =>
@@ -157,7 +173,7 @@ test("inicio estable en primera visita y recarga sin caché", async ({ page }, t
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".hero-video")).toBeHidden();
-  await expect(page.locator(".hero")).toHaveCSS("background-image", /inicio-poster\.jpg/);
+  await expect(page.locator(".hero-media")).toHaveCSS("background-image", /inicio-poster\.jpg/);
 });
 
 test("inicio, catálogo y consulta de un producto", async ({ page, baseURL }, testInfo) => {

@@ -5,17 +5,18 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductWhatsApp } from "@/components/product-whatsapp";
-import { products } from "@/data/products";
+import { getPublishedProduct, listPublishedProducts } from "@/lib/catalog-repository";
 import { siteUrl } from "@/lib/site-url";
 import { formatPrice, productPath } from "@/lib/store";
 
-export function generateStaticParams() {
-  return products.map(({ id }) => ({ id }));
+export async function generateStaticParams() {
+  const products = await listPublishedProducts();
+  return products.length ? products.map(({ id }) => ({ id })) : [{ id: "__empty_catalog__" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/producto/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const product = products.find((entry) => entry.id === id);
+  const product = await getPublishedProduct(id);
   if (!product) notFound();
 
   const title = product.name;
@@ -57,7 +58,7 @@ function ProductLoading() {
 
 async function ProductDetails({ params }: Pick<PageProps<"/producto/[id]">, "params">) {
   const { id } = await params;
-  const product = products.find((entry) => entry.id === id);
+  const product = await getPublishedProduct(id);
   if (!product) notFound();
 
   return (

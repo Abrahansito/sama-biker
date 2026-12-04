@@ -47,6 +47,7 @@ export const products: Product[] = [
     price: 20,
     badge: "OFERTA",
     images: ["/imagen/Candado para moto.jpg"],
+    description: "Candado para moto pensado como medida adicional de seguridad al estacionar. Consulta las opciones disponibles y cuál se adapta mejor a tu moto y al lugar donde la dejas habitualmente.",
   },
   {
     id: "Exploradora-led-3x3",
@@ -54,5 +55,6 @@ export const products: Product[] = [
     category: "Repuestos",
     price: 130,
     images: ["/imagen/EXPLORADORA LED 3X3.jpg"],
+    description: "Exploradora LED 3x3 para quienes buscan añadir una luz auxiliar a su moto. Antes de comprarla, consulta si es compatible con tu modelo y qué necesitas para instalarla.",
   },
 ];

@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { Footer } from "@/components/footer";
-import { Navbar } from "@/components/navbar";
 import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
@@ -30,13 +28,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es-PE" className={`${inter.variable} ${racing.variable}`}>
-      <body>
-        <a className="skip-link" href="#contenido">Ir al contenido</a>
-        <Navbar />
-        <main id="contenido">{children}</main>
-        <Footer />
-      </body>
+    <html lang="es-PE" data-scroll-behavior="smooth" className={`${inter.variable} ${racing.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

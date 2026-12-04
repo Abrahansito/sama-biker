@@ -27,7 +27,26 @@ pnpm.cmd test:e2e
 
 ## Catálogo y contacto
 
-- `src/data/products.ts` contiene los productos, las categorías y las rutas de sus fotos. Las fichas mantienen los identificadores que usaba Angular.
+- `src/data/products.ts` conserva el catálogo de respaldo para desarrollo sin Supabase. Una vez configurada la conexión, la base de datos es la fuente de los productos publicados y las fichas mantienen sus identificadores anteriores.
 - `src/lib/store.ts` contiene el número de atención y el formato de los mensajes. Confirma el número y los datos del negocio antes de publicar.
 - Configura `SITE_URL` con el origen HTTPS público del sitio (sin ruta) antes de compilar para producción. En Vercel se puede usar, como respaldo, `VERCEL_PROJECT_PRODUCTION_URL` si la plataforma expone esa variable. La URL pública se usa para los enlaces de producto y sus metadatos Open Graph.
 - WhatsApp abre un mensaje con el nombre, la referencia, el precio y el enlace de la ficha. No adjunta la foto ni envía el mensaje automáticamente. Si WhatsApp muestra una vista previa, utiliza los metadatos de la ficha pública.
+
+## Configurar el panel de administración
+
+1. Crea un proyecto Supabase. En su **SQL Editor**, ejecuta una sola vez la migración `supabase/migrations/202612020001_catalog.sql`. Crea el catálogo, las reglas de acceso y el bucket de fotos, y carga los cuatro productos existentes.
+2. En **Authentication > Users**, crea o confirma la cuenta que administrará el catálogo. No hay registro público en la aplicación. Autoriza ese usuario desde el **SQL Editor**, sustituyendo el correo por el tuyo:
+
+   ```sql
+   insert into public.catalog_admins (user_id)
+   select id from auth.users where lower(email) = lower('tu-correo@example.com')
+   on conflict do nothing
+   returning user_id;
+   ```
+
+   La consulta debe devolver el identificador de una cuenta al autorizarla por primera vez. Para un panel privado, desactiva [Allow new users to sign up](https://supabase.com/docs/guides/auth/general-configuration) en la configuración de Auth.
+
+3. Configura `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` en `.env.local` con la URL del proyecto y la clave `sb_publishable_…`, respectivamente. No uses claves `service_role` ni `sb_secret_…`. Para un despliegue, configura las mismas variables en el alojamiento antes de compilar.
+4. Reinicia `pnpm.cmd dev`, abre `/admin` e inicia sesión. Desde el panel puedes crear, editar, publicar, ocultar y destacar fichas. La primera foto es obligatoria para productos nuevos; las fotos están limitadas a JPG, PNG o WebP de hasta 3 MB.
+
+El público solo puede leer productos publicados. Las cuentas sin permiso no pueden modificar el catálogo. Las fotos subidas al bucket son accesibles por su URL directa, incluso si ocultas la ficha: este bucket es únicamente para imágenes de catálogo, no documentos privados.

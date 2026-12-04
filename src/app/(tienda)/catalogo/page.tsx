@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Catalog } from "@/components/catalog";
-import { products } from "@/data/products";
+import { listPublishedProducts } from "@/lib/catalog-repository";
 import { siteUrl } from "@/lib/site-url";
 
 export const metadata: Metadata = {
@@ -8,7 +8,8 @@ export const metadata: Metadata = {
   description: "Encuentra repuestos y accesorios para moto en el catálogo de Sama Bikers.",
 };
 
-export default function CatalogPage() {
+export default async function CatalogPage() {
+  const products = await listPublishedProducts();
   return (
     <div className="shell inner-page">
       <header className="section-heading page-heading">

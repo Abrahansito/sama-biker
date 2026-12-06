@@ -1,5 +1,4 @@
 import { ShieldCheck, Truck, Wrench } from "lucide-react";
-import localFont from "next/font/local";
 import Link from "next/link";
 import { ProductCard } from "@/components/product-card";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
@@ -8,14 +7,6 @@ import { siteUrl } from "@/lib/site-url";
 import { whatsappLink } from "@/lib/store";
 import { HomeHero } from "./home-hero";
 import styles from "./home.module.css";
-
-const barlow = localFont({
-  src: "./fonts/barlow-condensed-800-italic.woff2",
-  variable: "--font-home-display",
-  weight: "800",
-  style: "italic",
-  display: "block",
-});
 
 const benefits = [
   { icon: Truck, title: "Envíos a todo el Perú" },
@@ -28,7 +19,7 @@ export default async function Home() {
   const hasFeatured = featured.length > 0;
 
   return (
-    <div className={`${styles.home} ${barlow.variable}`}>
+    <div className={styles.home}>
       <HomeHero hasFeatured={hasFeatured} />
 
       <div className={styles.services}>
@@ -43,7 +34,7 @@ export default async function Home() {
         <section className={styles.featured} id="destacados" aria-labelledby="featured-title">
           <div className="shell">
             <div className={styles.sectionHeading}>
-              <h2 id="featured-title" className={styles.sectionTitle}>Productos <span>destacados</span></h2>
+              <h2 id="featured-title" className={`display ${styles.sectionTitle}`}>Productos <span>destacados</span></h2>
               <Link href="/catalogo" className={styles.catalogLink}>Ver catálogo completo</Link>
             </div>
             <div className={`product-grid ${styles.featuredGrid}`}>
@@ -56,7 +47,7 @@ export default async function Home() {
       <section className={styles.special} aria-labelledby="special-title">
         <div className={`shell ${styles.specialInner}`}>
           <div>
-            <h2 id="special-title" className={styles.sectionTitle}>¿Buscas un repuesto <span>especial?</span></h2>
+            <h2 id="special-title" className={`display ${styles.sectionTitle}`}>¿Buscas un repuesto <span>especial?</span></h2>
             <p>Cuéntanos qué pieza necesitas y el modelo de tu moto. También importamos bajo pedido.</p>
           </div>
           <a className="button button--red" href={whatsappLink("Hola, SAMA BIKERS. Quisiera cotizar un pedido especial.")}

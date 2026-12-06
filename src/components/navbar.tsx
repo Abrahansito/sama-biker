@@ -4,19 +4,13 @@ import { Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useSyncExternalStore } from "react";
-import { navigation } from "@/lib/store";
-
-function subscribeScroll(callback: () => void) {
-  window.addEventListener("scroll", callback, { passive: true });
-  return () => window.removeEventListener("scroll", callback);
-}
+import { useEffect, useRef } from "react";
+import { WhatsAppIcon } from "@/components/whatsapp-icon";
+import { generalQuoteUrl, navigation } from "@/lib/store";
 
 export function Navbar() {
   const pathname = usePathname();
-  const onHome = pathname === "/";
   const menu = useRef<HTMLDialogElement>(null);
-  const scrolled = useSyncExternalStore(subscribeScroll, () => window.scrollY > 40, () => false);
 
   useEffect(() => {
     const desktop = window.matchMedia("(width > 760px)");
@@ -37,16 +31,25 @@ export function Navbar() {
     });
   }
 
+  function quote(placement: "desktop" | "mobile") {
+    return (
+      <a className={`button nav-cta nav-cta--${placement}`} href={generalQuoteUrl} target="_blank" rel="noopener noreferrer"
+        aria-label="Cotizar por WhatsApp" onClick={placement === "mobile" ? () => menu.current?.close() : undefined}>
+        <WhatsAppIcon size={18} /> Cotizar
+      </a>
+    );
+  }
+
   return (
-    <header className={`site-header${!onHome || scrolled ? " site-header--solid" : ""}`}>
+    <header className="site-header">
       <div className="nav-inner">
         <Link href="/" className="brand-link" aria-label="Sama Bikers, inicio">
-          <Image src="/imagen/Bikerr.png" alt="Sama Bikers" width={136} height={79} priority />
+          <Image src="/imagen/Bikerr.png" alt="Sama Bikers" width={112} height={65} preload />
         </Link>
         <nav aria-label="Navegación principal" className="nav-desktop">
           {links()}
-          <Link href="/contacto" className="button button--red nav-cta"><span>Cotizar ahora</span></Link>
         </nav>
+        {quote("desktop")}
         <button type="button" className="icon-button menu-trigger" aria-label="Abrir menú"
           aria-haspopup="dialog" aria-controls="mobile-menu" onClick={() => menu.current?.showModal()}>
           <Menu aria-hidden="true" />
@@ -68,7 +71,7 @@ export function Navbar() {
         </div>
         <nav aria-label="Navegación móvil" className="mobile-links">
           {links()}
-          <Link href="/contacto" className="button button--red" onClick={() => menu.current?.close()}>Cotizar ahora</Link>
+          {quote("mobile")}
         </nav>
       </dialog>
     </header>

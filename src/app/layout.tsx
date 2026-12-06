@@ -11,12 +11,13 @@ const inter = localFont({
   fallback: ["Arial", "sans-serif"],
 });
 
-const racing = localFont({
-  src: "../../node_modules/@fontsource/racing-sans-one/files/racing-sans-one-latin-400-normal.woff2",
-  variable: "--font-racing",
-  weight: "400",
+const display = localFont({
+  src: "./(tienda)/fonts/barlow-condensed-800-italic.woff2",
+  variable: "--font-display",
+  weight: "800",
+  style: "italic",
   display: "block",
-  fallback: ["Arial", "sans-serif"],
+  fallback: ["Arial Narrow", "Arial", "sans-serif"],
 });
 
 export const metadata: Metadata = {
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es-PE" data-scroll-behavior="smooth" className={`${inter.variable} ${racing.variable}`}>
+    <html lang="es-PE" data-scroll-behavior="smooth" className={`${inter.variable} ${display.variable}`}>
       <body>{children}</body>
     </html>
   );

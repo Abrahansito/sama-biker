@@ -42,32 +42,39 @@ test("los accesos al chat muestran el icono en todas las vistas", async ({ page 
   }
 });
 
-test("el fondo móvil mantiene el oscurecimiento al cambiar de escena y bajar", async ({ page }) => {
+test("la portada carga el encuadre móvil y permite repetir la entrada", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  const video = page.locator(".hero-video");
-  const media = page.locator(".hero-media");
-  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeGreaterThan(0);
-  await expect(media).toHaveCSS("z-index", "0");
-  await expect(page.locator(".hero-copy")).toHaveCSS("z-index", "1");
-  for (const time of [1, 3, 5]) {
-    await video.evaluate((element: HTMLVideoElement, target) => {
-      element.pause();
-      if (Math.abs(element.currentTime - target) < .01) return;
-      return new Promise<void>((resolve) => {
-        element.addEventListener("seeked", () => resolve(), { once: true });
-        element.currentTime = target;
-      });
-    }, time);
-    await expect(media).toHaveCSS("filter", "brightness(0.16)");
-  }
-  await page.evaluate(() => window.scrollTo(0, 100));
+  const title = page.getByRole("heading", { level: 1 });
+  const photo = page.locator("picture img");
+  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.currentSrc)).toMatch(/portada-sama-movil\.webp$/);
+  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expectNoOverflow(page);
+
+  await expect.poll(() => title.evaluate((element) =>
+    element.getAnimations({ subtree: true }).some((animation) => animation.playState === "running"),
+  )).toBe(false);
+  await page.evaluate(() => {
+    document.addEventListener("animationstart", ({ target }) => {
+      if (target instanceof Element && target.closest("#hero-title")) {
+        document.body.dataset.entranceReplayed = "true";
+      }
+    });
+    window.scrollTo(0, 100);
+  });
   await expect(page.getByRole("banner")).toHaveClass(/site-header--solid/);
   await expect(page.getByRole("banner")).toHaveCSS("backdrop-filter", "none");
-  await expect(media).toHaveCSS("filter", "brightness(0.16)");
+  await page.getByRole("button", { name: "Repetir entrada" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-entrance-replayed", "true");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 
   await page.setViewportSize({ width: 1280, height: 844 });
-  await expect(media).toHaveCSS("filter", "brightness(0.24)");
+  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.currentSrc)).toMatch(/portada-sama\.webp$/);
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expectNoOverflow(page);
+  await expect(page.getByRole("link", { name: "Ver catálogo", exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("link", { name: "Cotizar por WhatsApp", exact: true })).toBeInViewport({ ratio: 1 });
 });
 
 test("filtros y botones responden sin animar cuando se pide movimiento reducido", async ({ page }) => {
@@ -144,16 +151,13 @@ test("inicio estable en primera visita y recarga sin caché", async ({ page }, t
     await new Promise((resolve) => setTimeout(resolve, 700));
     await route.continue();
   });
-  await page.route("**/video/moto-hero.mp4", (route) => route.abort());
-
   for (const visit of ["primera-visita", "recarga"]) {
     if (visit === "recarga") await page.reload();
     else await page.goto("/");
 
-    const video = page.locator(".hero-video");
-    await expect(video).toHaveAttribute("poster", "/imagen/inicio-poster.jpg");
-    await expect(page.locator(".hero-media")).toHaveCSS("filter", "brightness(0.24)");
-    await expect(page.locator('link[rel="preload"][as="font"]')).toHaveCount(2);
+    const photo = page.locator("picture img");
+    await expect(page.locator("video")).toHaveCount(0);
+    await expect(page.locator('link[rel="preload"][as="font"]')).toHaveCount(3);
     await expect.poll(() => page.evaluate(() => {
       const fonts = ["#hero-title", "body"].map((selector) =>
         getComputedStyle(document.querySelector(selector)!).fontFamily.split(",")[0].replace(/["']/g, "").trim(),
@@ -162,18 +166,19 @@ test("inicio estable en primera visita y recarga sin caché", async ({ page }, t
         font.family.replace(/["']/g, "") === family && font.status === "loaded" && font.display === "block",
       ));
     })).toBe(true);
-    await expect.poll(() => video.evaluate(async (element: HTMLVideoElement) => {
-      const poster = new Image();
-      poster.src = element.poster;
-      await poster.decode();
-      return poster.naturalWidth;
+    await expect.poll(() => photo.evaluate(async (element: HTMLImageElement) => {
+      await element.decode();
+      return element.naturalWidth;
     })).toBeGreaterThan(0);
     await page.screenshot({ path: testInfo.outputPath(`${visit}.png`) });
   }
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.locator(".hero-video")).toBeHidden();
-  await expect(page.locator(".hero-media")).toHaveCSS("background-image", /inicio-poster\.jpg/);
+  await expect(page.getByRole("button", { name: "Repetir entrada" })).toBeHidden();
+  await expect(page.locator("picture img")).toBeVisible();
+  await expect.poll(() => page.getByRole("heading", { level: 1 }).evaluate((element) =>
+    element.getAnimations({ subtree: true }).length,
+  )).toBe(0);
 });
 
 test("inicio, catálogo y consulta de un producto", async ({ page, baseURL }, testInfo) => {
@@ -183,8 +188,11 @@ test("inicio, catálogo y consulta de un producto", async ({ page, baseURL }, te
   await expect(header.getByRole("navigation", { name: "Navegación principal" })).toBeVisible();
   await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(header).toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
-  await expect(page.locator(".hero-video")).toBeVisible();
-  await expect.poll(() => page.locator(".hero-video").evaluate((video: HTMLVideoElement) => video.currentTime)).toBeGreaterThan(0);
+  await expect(page.locator("picture img")).toBeVisible();
+  const quote = page.getByRole("link", { name: "Cotizar por WhatsApp", exact: true });
+  const quoteUrl = new URL((await quote.getAttribute("href"))!);
+  expect(quoteUrl.origin + quoteUrl.pathname).toBe("https://wa.me/51950051321");
+  expect(quoteUrl.searchParams.get("text")).toContain("cotizar un repuesto");
   await expectNoOverflow(page);
   await page.screenshot({ path: testInfo.outputPath("inicio-escritorio.png"), animations: "disabled" });
 

@@ -19,7 +19,7 @@ export default async function Home() {
   const hasFeatured = featured.length > 0;
 
   return (
-    <div className={styles.home}>
+    <div className={styles.home} data-storefront-home>
       <HomeHero hasFeatured={hasFeatured} />
 
       <div className={styles.services}>

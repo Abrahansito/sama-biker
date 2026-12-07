@@ -4,12 +4,19 @@ import { Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { generalQuoteUrl, navigation } from "@/lib/store";
 
+function subscribeScroll(onScroll: () => void) {
+  window.addEventListener("scroll", onScroll, { passive: true });
+  return () => window.removeEventListener("scroll", onScroll);
+}
+
 export function Navbar() {
   const pathname = usePathname();
+  const scrolled = useSyncExternalStore(subscribeScroll, () => window.scrollY > 40, () => false);
+  const overHero = pathname === "/" && !scrolled;
   const menu = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -41,7 +48,7 @@ export function Navbar() {
   }
 
   return (
-    <header className="site-header">
+    <header className={overHero ? "site-header site-header--over-hero" : "site-header"}>
       <div className="nav-inner">
         <Link href="/" className="brand-link" aria-label="Sama Bikers, inicio">
           <Image src="/imagen/Bikerr.png" alt="Sama Bikers" width={112} height={65} preload />

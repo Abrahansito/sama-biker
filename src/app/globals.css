@@ -36,7 +36,8 @@ button, select { cursor: pointer; }
 .button--whatsapp:hover { background: #0c5b39; }
 .inline-link { display: inline-flex; align-items: center; gap: 8px; }
 
-.site-header { position: fixed; z-index: 10; inset: 0 0 auto; background: #0b0b0d; border-bottom: 1px solid #ffffff17; }
+.site-header { position: fixed; z-index: 10; inset: 0 0 auto; background: #0b0b0d; border-bottom: 1px solid #ffffff17; transition: background-color 160ms ease, border-color 160ms ease; }
+.site-header--over-hero { background: transparent; border-bottom-color: transparent; }
 .nav-inner { width: min(90%, 1600px); height: var(--nav-height); margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
 .brand-link { justify-self: start; display: flex; align-items: center; }
 .brand-link img { width: 112px; height: auto; }

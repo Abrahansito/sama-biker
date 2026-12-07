@@ -30,8 +30,8 @@ export function HomeHero({ hasFeatured }: { hasFeatured: boolean }) {
         </div>
         <div className={styles.heroVisual} aria-hidden="true">
           <picture className={styles.heroPicture}>
-            <source media="(max-width: 760px) and (orientation: portrait), (max-width: 760px) and (height > 500px)"
-              srcSet="/imagen/portada-sama-movil.webp" />
+            <source media="(max-width: 760px) and (orientation: portrait), (max-width: 760px) and (height > 700px)"
+              srcSet="/imagen/portada-sama-movil.webp" width={820} height={584} />
             <Image src="/imagen/portada-sama.webp" alt="" width={1536} height={1024}
               className={styles.heroPhoto} loading="eager" fetchPriority="high" unoptimized
               onLoad={startEntrance} onError={() => setEntrance("static")} />

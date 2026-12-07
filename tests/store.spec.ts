@@ -73,20 +73,38 @@ test("la portada carga el encuadre móvil y muestra la moto antes del título", 
     return Math.abs(box.left + box.width / 2 - document.documentElement.clientWidth / 2);
   });
   expect(arrowOffset).toBeLessThanOrEqual(1);
+});
 
-  await page.setViewportSize({ width: 1280, height: 844 });
-  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.currentSrc)).toMatch(/portada-sama\.webp$/);
+test("la moto se reduce sin recortes al cambiar el tamaño de la ventana", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const hero = page.locator('section[aria-labelledby="hero-title"]');
+  const photo = hero.locator("picture img");
+  let mobileWidth = 0;
 
-  await page.setViewportSize({ width: 320, height: 568 });
-  await expectNoOverflow(page);
-  await expect(hero.getByRole("link", { name: "Ver catálogo", exact: true })).toBeInViewport({ ratio: 1 });
-  await expect(hero.getByRole("link", { name: "Cotizar por WhatsApp", exact: true })).toBeInViewport({ ratio: 1 });
-
-  await page.setViewportSize({ width: 667, height: 375 });
-  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.currentSrc)).toMatch(/portada-sama\.webp$/);
-  await expectNoOverflow(page);
-  await expect(hero.getByRole("link", { name: "Cotizar por WhatsApp", exact: true })).toBeInViewport({ ratio: 1 });
-  await expect(jump).toBeInViewport({ ratio: 1 });
+  for (const [width, height, mobile] of [
+    [1440, 900, false], [1821, 650, false], [768, 620, false], [724, 516, false], [667, 375, false],
+    [544, 450, false], [390, 844, true], [320, 568, true],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.currentSrc))
+      .toMatch(mobile ? /portada-sama-movil\.webp$/ : /portada-sama\.webp$/);
+    const aspect = await photo.evaluate(async (image: HTMLImageElement) => {
+      await image.decode();
+      return image.naturalWidth / image.naturalHeight;
+    });
+    const box = (await photo.boundingBox())!;
+    expect(box.width / box.height).toBeCloseTo(aspect, 2);
+    await expect(photo).toHaveCSS("object-fit", "contain");
+    await expect(photo, `foto en ${width} × ${height}`).toBeInViewport({ ratio: .999 });
+    await expectNoOverflow(page);
+    await expect(hero.getByRole("link", { name: "Ver catálogo", exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(hero.getByRole("link", { name: "Cotizar por WhatsApp", exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(hero.getByRole("link", { name: "Ver productos destacados" })).toBeInViewport({ ratio: 1 });
+    if (width === 390) mobileWidth = box.width;
+    if (width === 320) expect(box.width).toBeLessThan(mobileWidth);
+  }
 });
 
 test("filtros y botones responden sin animar cuando se pide movimiento reducido", async ({ page }) => {
@@ -146,7 +164,12 @@ test("navbar coherente en Inicio, Catálogo, Producto y Contacto", async ({ page
     };
 
     await page.goto("/");
+    await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(header).toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
+    await page.evaluate(() => window.scrollTo({ top: 180, behavior: "instant" }));
     await expect(header).toHaveCSS("background-color", "rgb(11, 11, 13)");
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await expect(header).toHaveCSS("height", viewport.width > 760 ? "77px" : "65px");
     if (viewport.width > 760) {
       await expect(desktopNav.getByRole("link")).toHaveText(["Inicio", "Catálogo", "Contacto"]);
@@ -220,7 +243,7 @@ test("inicio, catálogo y consulta de un producto", async ({ page, baseURL }, te
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("SAMA BIKERS");
   const header = page.getByRole("banner");
   await expect(header.getByRole("navigation", { name: "Navegación principal" })).toBeVisible();
-  await expect(header).toHaveCSS("background-color", "rgb(11, 11, 13)");
+  await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(page.locator("picture img")).toBeVisible();
   const quote = page.getByRole("main").getByRole("link", { name: "Cotizar por WhatsApp", exact: true });
   const quoteUrl = new URL((await quote.getAttribute("href"))!);

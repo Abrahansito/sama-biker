@@ -48,7 +48,7 @@ test("la portada carga el encuadre móvil y muestra la moto antes del título", 
     const steps: string[] = [];
     document.addEventListener("animationstart", ({ target }) => {
       if (!(target instanceof Element) || !target.closest('[data-entrance="playing"]')) return;
-      const step = target.matches("picture img") ? "moto" : target.closest("#hero-title") && target.textContent?.trim();
+      const step = target.matches("[data-hero-bike]") ? "moto" : target.closest("#hero-title") && target.textContent?.trim();
       if (step) {
         steps.push(step);
         document.documentElement.dataset.heroSteps = steps.join(",");
@@ -85,7 +85,7 @@ test("la moto se reduce sin recortes al cambiar el tamaño de la ventana", async
 
   for (const [width, height, mobile] of [
     [1440, 900, false], [1821, 650, false], [768, 620, false], [724, 516, false], [667, 375, false],
-    [544, 450, false], [390, 844, true], [320, 568, true],
+    [568, 320, false], [544, 450, false], [390, 844, true], [320, 568, true],
   ] as const) {
     await page.setViewportSize({ width, height });
     await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.currentSrc))
@@ -107,6 +107,73 @@ test("la moto se reduce sin recortes al cambiar el tamaño de la ventana", async
   }
 });
 
+test("los faros acompañan la foto y brillan más al pasar el cursor por la moto", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const bike = page.locator("[data-hero-bike]");
+  const lights = bike.locator("svg");
+  await expect(lights).toHaveCSS("opacity", "0.55");
+  await expect(lights.locator("path:visible")).toHaveCount(1);
+  const bounds = (await bike.boundingBox())!;
+  await bike.hover({ position: { x: bounds.width * .6, y: bounds.height * .43 } });
+  await expect(lights).toHaveCSS("opacity", "1");
+  expect(await bike.boundingBox()).toEqual(bounds);
+  await page.mouse.move(0, 0);
+  await expect(lights).toHaveCSS("opacity", "0.55");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const photo = bike.locator("img");
+  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.currentSrc)).toMatch(/portada-sama-movil\.webp$/);
+  await expect(lights.locator("path").last()).toBeVisible();
+  await expect(lights.locator("path").first()).toBeHidden();
+  await expect(lights).toHaveCSS("opacity", "0.55");
+});
+
+test("la misma frase acompaña al título en escritorio y móvil", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const hero = page.locator('section[aria-labelledby="hero-title"]');
+  const title = hero.getByRole("heading", { name: "SAMA BIKERS" });
+  const word = title.locator(":scope > span").last();
+  const copy = hero.getByText("Equipa tu moto y rueda con confianza en cada kilómetro.", { exact: true });
+  const image = hero.locator("picture img");
+  const catalog = hero.getByRole("link", { name: "Ver catálogo", exact: true });
+
+  for (const [width, height] of [[1440, 900], [390, 658], [320, 568], [667, 375]]) {
+    await page.setViewportSize({ width, height });
+    await expect(copy).toHaveCount(1);
+    await expect(copy).toBeVisible();
+    await expect(word).toHaveCSS("filter", /drop-shadow/);
+    await expect(copy).not.toHaveCSS("text-shadow", "none");
+    await page.evaluate(() => document.fonts.ready);
+
+    const headingBox = (await title.boundingBox())!;
+    const copyBox = (await copy.boundingBox())!;
+    expect(copyBox.y + copyBox.height).toBeLessThanOrEqual((await catalog.boundingBox())!.y);
+    if (width <= 760 && height > width) {
+      expect(copyBox.x).toBeGreaterThanOrEqual(headingBox.x + headingBox.width);
+      expect(copyBox.y).toBeLessThan(headingBox.y + headingBox.height);
+      expect(copyBox.y + copyBox.height).toBeLessThanOrEqual((await image.boundingBox())!.y);
+    } else {
+      expect(copyBox.x).toBe(headingBox.x);
+      expect(copyBox.y).toBeGreaterThanOrEqual(headingBox.y + headingBox.height);
+    }
+    if (width === 1440) {
+      const glow = await word.evaluate((element) => getComputedStyle(element).filter);
+      const shadow = await copy.evaluate((element) => getComputedStyle(element).textShadow);
+      await title.hover();
+      await expect(word).not.toHaveCSS("filter", glow);
+      expect(await title.boundingBox()).toEqual(headingBox);
+      await copy.hover();
+      await expect(copy).not.toHaveCSS("text-shadow", shadow);
+      expect(await copy.boundingBox()).toEqual(copyBox);
+    }
+    await expectNoOverflow(page);
+  }
+});
+
 test("filtros y botones responden sin animar cuando se pide movimiento reducido", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/catalogo");
@@ -123,6 +190,8 @@ test("filtros y botones responden sin animar cuando se pide movimiento reducido"
   const whatsapp = page.getByRole("link", { name: "Consultar Candado para moto por WhatsApp" });
   await expect(whatsapp).toHaveText("");
   await expect(whatsapp).toHaveCSS("border-radius", "50%");
+  await expect(whatsapp).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(whatsapp).toHaveCSS("color", "rgb(250, 250, 250)");
   await expect(whatsapp.locator("svg")).toBeVisible();
   await expect.poll(() => page.locator(".whatsapp-card-button").evaluateAll((buttons) => buttons.filter((button) => {
     const price = button.previousElementSibling!.getBoundingClientRect();
@@ -174,6 +243,7 @@ test("navbar coherente en Inicio, Catálogo, Producto y Contacto", async ({ page
     if (viewport.width > 760) {
       await expect(desktopNav.getByRole("link")).toHaveText(["Inicio", "Catálogo", "Contacto"]);
       await expect(desktopNav.getByRole("link", { name: "Inicio" })).toHaveAttribute("aria-current", "page");
+      await expect(control).toHaveText("Cotizar ahora");
       await expect(control.locator('svg[data-icon="whatsapp"]')).toBeVisible();
       const centerOffset = await desktopNav.evaluate((element) => {
         const box = element.getBoundingClientRect();
@@ -262,6 +332,7 @@ test("la portada sigue disponible si la foto no carga", async ({ page }) => {
   await page.route("**/imagen/portada-sama*.webp", (route) => route.abort());
   await page.goto("/");
   const hero = page.locator('section[aria-labelledby="hero-title"]');
+  await expect(hero.locator("[data-hero-bike] svg")).toHaveCount(0);
   await expect(hero.getByRole("heading", { name: "SAMA BIKERS" })).toBeVisible();
   await expect(hero.getByRole("link", { name: "Ver catálogo", exact: true })).toBeVisible();
   await expect(hero.getByRole("link", { name: "Ver productos destacados" })).toBeVisible();
@@ -315,10 +386,18 @@ test("inicio, catálogo y consulta de un producto", async ({ page, baseURL }, te
   await expect(page).toHaveURL(/\/catalogo$/);
   await page.getByRole("link", { name: new RegExp(name) }).filter({ has: page.getByRole("heading", { name }) }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
-  await expect(page.getByRole("img", { name })).toBeVisible();
-  await expect.poll(() => page.getByRole("img", { name }).evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /Faro%20neblinero\.jpg/);
-  await expect(page.getByRole("link", { name: `Consultar ${name} por WhatsApp` })).toHaveAttribute("href", /faro-neblinero/);
+  const productImage = page.getByRole("img", { name });
+  await expect(productImage).toBeVisible();
+  await expect.poll(() => productImage.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  const displayed = new URL(await productImage.evaluate((img: HTMLImageElement) => img.currentSrc));
+  const original = displayed.pathname === "/_next/image" ? displayed.searchParams.get("url")! : displayed.href;
+  const metaImage = page.locator('meta[property="og:image"]');
+  await expect(metaImage).toHaveAttribute("content", /^https?:\/\//);
+  const shared = new URL((await metaImage.getAttribute("content"))!);
+  expect(shared.href).toBe(new URL(original, shared.origin).href);
+  const detailQuote = page.getByRole("link", { name: `Consultar ${name} por WhatsApp` });
+  await expect(detailQuote).toHaveAttribute("href", /faro-neblinero/);
+  await expect(detailQuote).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expectNoOverflow(page);
 
   const direct = await page.goto("/producto/faro-neblinero");
@@ -337,6 +416,7 @@ test("menú móvil, ficha y formulario de contacto", async ({ page }, testInfo) 
   const menu = page.getByRole("dialog", { name: "Menú principal" });
   await expect(menu).toBeVisible();
   const drawerQuote = menu.getByRole("link", { name: "Cotizar por WhatsApp", exact: true });
+  await expect(drawerQuote).toHaveText("Cotizar ahora");
   await expect(drawerQuote).toHaveAttribute("href", /^https:\/\/wa\.me\/51950051321\?text=/);
   await expect(drawerQuote.locator('svg[data-icon="whatsapp"]')).toBeVisible();
   await expect.poll(async () => (await menu.boundingBox())?.x).toBe(0);

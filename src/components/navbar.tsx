@@ -3,7 +3,7 @@
 import { Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useSelectedLayoutSegment } from "next/navigation";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { generalQuoteUrl, navigation } from "@/lib/store";
@@ -14,9 +14,8 @@ function subscribeScroll(onScroll: () => void) {
 }
 
 export function Navbar() {
-  const pathname = usePathname();
+  const segment = useSelectedLayoutSegment();
   const scrolled = useSyncExternalStore(subscribeScroll, () => window.scrollY > 40, () => false);
-  const overHero = pathname === "/" && !scrolled;
   const menu = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -28,9 +27,10 @@ export function Navbar() {
 
   function links() {
     return navigation.map(({ href, label }) => {
-      const active = href === pathname || (href === "/catalogo" && pathname.startsWith("/producto/"));
+      const current = href === `/${segment ?? ""}`;
+      const active = current || (href === "/catalogo" && segment === "producto");
       return (
-        <Link key={href} href={href} aria-current={href === pathname ? "page" : undefined}
+        <Link key={href} href={href} aria-current={current ? "page" : undefined}
           className={active ? "nav-link is-active" : "nav-link"} onClick={() => menu.current?.close()}>
           {label}
         </Link>
@@ -48,7 +48,7 @@ export function Navbar() {
   }
 
   return (
-    <header className={overHero ? "site-header site-header--over-hero" : "site-header"}>
+    <header className="site-header" data-scrolled={scrolled || undefined}>
       <div className="nav-inner">
         <Link href="/" className="brand-link" aria-label="Sama Bikers, inicio">
           <Image src="/imagen/Bikerr.png" alt="Sama Bikers" width={112} height={65} preload />

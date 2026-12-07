@@ -173,6 +173,7 @@ test("navbar coherente en Inicio, Catálogo, Producto y Contacto", async ({ page
     await expect(header).toHaveCSS("height", viewport.width > 760 ? "77px" : "65px");
     if (viewport.width > 760) {
       await expect(desktopNav.getByRole("link")).toHaveText(["Inicio", "Catálogo", "Contacto"]);
+      await expect(desktopNav.getByRole("link", { name: "Inicio" })).toHaveAttribute("aria-current", "page");
       await expect(control.locator('svg[data-icon="whatsapp"]')).toBeVisible();
       const centerOffset = await desktopNav.evaluate((element) => {
         const box = element.getBoundingClientRect();
@@ -187,11 +188,39 @@ test("navbar coherente en Inicio, Catálogo, Producto y Contacto", async ({ page
       await page.goto(path);
       await expect(header).toHaveCSS("background-color", "rgb(11, 11, 13)");
       expect(await geometry()).toEqual(home);
+      if (viewport.width > 760) {
+        if (path.startsWith("/producto/")) {
+          await expect(desktopNav.getByRole("link", { name: "Catálogo" })).toHaveClass("nav-link is-active");
+        } else {
+          await expect(desktopNav.locator(`[href="${path}"]`)).toHaveAttribute("aria-current", "page");
+        }
+      }
       const title = page.getByRole("heading", { level: 1 });
       expect((await title.boundingBox())!.y).toBeGreaterThan((await header.boundingBox())!.height);
       if (!path.startsWith("/producto/")) await expect(title).toHaveCSS("font-family", displayFamily);
     }
   }
+});
+
+test.describe("primera carga sin JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("el navbar es transparente sobre la portada desde el HTML inicial", async ({ page }) => {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/");
+      const header = page.getByRole("banner");
+      await expect(header).toHaveClass("site-header");
+      await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect(header).toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
+      const hero = page.locator('section[aria-labelledby="hero-title"]');
+      await expect(hero.getByRole("link", { name: "Ver catálogo", exact: true })).toHaveCSS("border-radius", "10px");
+      await expect(hero.getByRole("link", { name: "Cotizar por WhatsApp" })).toHaveCSS("border-radius", "10px");
+
+      await page.goto("/catalogo");
+      await expect(header).toHaveCSS("background-color", "rgb(11, 11, 13)");
+    }
+  });
 });
 
 test("inicio estable en primera visita y recarga sin caché", async ({ page }, testInfo) => {

@@ -13,6 +13,8 @@ export function whatsappLink(message: string) {
   return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 }
 
+export const generalQuoteUrl = whatsappLink("Hola, SAMA BIKERS. Quisiera cotizar un repuesto para mi moto.");
+
 export function productPath(id: string) {
   return `/producto/${encodeURIComponent(id)}`;
 }

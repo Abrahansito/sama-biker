@@ -42,7 +42,7 @@ export function Navbar() {
     return (
       <a className={`button nav-cta nav-cta--${placement}`} href={generalQuoteUrl} target="_blank" rel="noopener noreferrer"
         aria-label="Cotizar por WhatsApp" onClick={placement === "mobile" ? () => menu.current?.close() : undefined}>
-        <WhatsAppIcon size={18} /> Cotizar
+        <WhatsAppIcon size={18} /> Cotizar ahora
       </a>
     );
   }

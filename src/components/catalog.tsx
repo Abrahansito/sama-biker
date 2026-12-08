@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/data/products";
 import { ProductCard } from "./product-card";
@@ -9,7 +10,7 @@ function normalized(value: string) {
   return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("es").trim();
 }
 
-export function Catalog({ products, origin }: { products: Product[]; origin?: string }) {
+export function Catalog({ products, origin, groupLabel }: { products: Product[]; origin?: string; groupLabel?: string }) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -70,6 +71,11 @@ export function Catalog({ products, origin }: { products: Product[]; origin?: st
       </aside>
 
       <section className="catalog-results" aria-label="Productos">
+        {groupLabel && (
+          <Link className="catalog-group" href="/catalogo" aria-label={`Quitar filtro de ${groupLabel}`} title="Quitar filtro">
+            {groupLabel} <X size={16} aria-hidden="true" />
+          </Link>
+        )}
         <p className="result-count" role="status">{results.length} {results.length === 1 ? "producto" : "productos"}</p>
         <div className="catalog-results-content" ref={resultsContent}>
           {results.length ? (
@@ -80,7 +86,11 @@ export function Catalog({ products, origin }: { products: Product[]; origin?: st
             <div className="empty-state">
               <Search size={30} aria-hidden="true" />
               <h2>No encontramos productos</h2>
-              <button type="button" className="button button--outline" onClick={reset}>Ver todos los productos</button>
+              {groupLabel ? (
+                <Link href="/catalogo" className="button button--outline">Ver todos los productos</Link>
+              ) : (
+                <button type="button" className="button button--outline" onClick={reset}>Ver todos los productos</button>
+              )}
             </div>
           )}
         </div>

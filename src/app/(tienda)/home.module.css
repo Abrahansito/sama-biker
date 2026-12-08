@@ -204,6 +204,51 @@
 .serviceList li + li { border-left: 1px solid #ffffff18; }
 .serviceList svg { flex: none; color: var(--race-red); }
 
+.categorySection { padding-top: clamp(2.25rem, 5vw, 4.5rem); }
+.categoryGrid, .videoGrid { display: grid; gap: 1rem; list-style: none; }
+.categoryGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.categoryCard, .videoCard {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  overflow: clip;
+  border: 1px solid #302c32;
+  border-radius: 8px;
+  background: #16161a;
+  transition: border-color 160ms ease;
+}
+.categoryCard:is(:hover, :focus-within), .videoCard:is(:hover, :focus-within) { border-color: #a04450; }
+.categoryMedia, .videoPoster {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid #302c32;
+  background: #1b1a1d url("/imagen/fondo-asfalto.webp") center / cover no-repeat;
+}
+.categoryMedia { aspect-ratio: 7 / 4; }
+.categoryMedia img { padding: .65rem; object-fit: contain; }
+.categoryMedia[data-illustration="true"] img { padding: 0; object-fit: cover; object-position: center 56%; }
+.categoryBody, .videoBody { display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; min-width: 0; padding: 1rem; }
+.categoryName { font-size: 2.15rem; text-transform: uppercase; }
+.categoryBody p { color: #c8c1c7; font-size: .9rem; line-height: 1.4; }
+.categoryAction {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  max-width: 100%;
+  margin-top: auto;
+  padding: .45rem .72rem;
+  border: 1px solid #54444e;
+  border-radius: 7px;
+  background: #201a20;
+  font-size: .875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.categoryAction:hover { border-color: var(--race-red); background: #2b1c23; }
+.categoryAction svg, .videoAction svg { flex: none; color: var(--race-red); }
+
 .featured { padding-block: clamp(2.5rem, 5vw, 4.8rem) 1.25rem; }
 .sectionHeading {
   display: flex;
@@ -224,6 +269,46 @@
 .featuredGrid :global(.product-card-info) { padding: .9rem .95rem .65rem; }
 .featuredGrid :global(.product-category) { color: #ff8592; font-size: .875rem; text-transform: none; }
 .featuredGrid :global(.product-card-bottom) { margin-inline: .95rem; padding-block: .4rem; }
+
+.videoSection {
+  margin-top: 1.75rem;
+  padding-block: clamp(2.25rem, 5vw, 4rem);
+  border-block: 1px solid #30282e;
+  background: #101013;
+}
+.videoSection .sectionHeading { justify-content: center; text-align: center; }
+.videoGrid { width: min(100%, 40rem); grid-template-columns: repeat(2, minmax(0, 1fr)); margin-inline: auto; }
+.videoPoster { isolation: isolate; display: grid; place-items: center; aspect-ratio: 9 / 16; }
+.videoPoster:has(.videoBrand)::before {
+  position: absolute;
+  z-index: -1;
+  inset: auto -22% 20%;
+  height: 22%;
+  content: "";
+  transform: rotate(-24deg);
+  border-block: 1px solid #a23545;
+  background: linear-gradient(90deg, #38141c, #6f1f2b 55%, #38141c);
+}
+.videoCard:nth-child(2) .videoPoster::before { inset-block: 19% auto; transform: rotate(24deg); opacity: .68; }
+.videoBrand { width: 67%; max-width: 190px; height: auto; filter: drop-shadow(0 5px 10px #0009); }
+.videoThumbnail { object-fit: cover; }
+.videoSource {
+  position: absolute;
+  inset: 12px auto auto 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid #ffffff2e;
+  border-radius: 5px;
+  background: #101014e8;
+  font-size: .75rem;
+  font-weight: 650;
+}
+.videoSource svg { color: var(--race-red); }
+.videoBody { min-height: 8rem; gap: .8rem; }
+.videoBody h3 { font-size: 1.06rem; font-weight: 700; line-height: 1.35; text-wrap: pretty; }
+.videoAction { margin-top: auto; border-radius: 7px; }
 
 .special {
   margin-top: clamp(1.5rem, 4vw, 3rem);
@@ -304,6 +389,18 @@
   }
 }
 
+@media (max-width: 620px) {
+  .categoryGrid { grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+  .categoryCard { grid-template: minmax(0, 1fr) / minmax(0, 35%) minmax(0, 1fr); }
+  .categoryMedia { aspect-ratio: auto; border-right: 1px solid #302c32; border-bottom: 0; }
+  .categoryMedia[data-illustration="true"] img { padding: .25rem; object-fit: contain; }
+  .categoryBody { gap: .42rem; padding: .7rem; }
+  .categoryName { font-size: 1.8rem; }
+  .categoryBody p, .categoryAction { font-size: .8125rem; }
+  .categoryAction { gap: .4rem; padding-inline: .5rem; }
+  .videoGrid { width: min(100%, 20rem); grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 400px) {
   .heroTitle { font-size: 4.25rem; }
 }
@@ -377,13 +474,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .featuredGrid > :global(.product-card) {
-      animation: reveal-card linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 65%;
-    }
-  }
+  .home [data-reveal-pending]:not(:focus-within) { opacity: 0; }
 }
 
 @keyframes entrance-fallback {
@@ -410,9 +501,4 @@
   0% { transform: translateX(0) skewX(-16deg); opacity: 0; }
   25% { opacity: .42; }
   100% { transform: translateX(530%) skewX(-16deg); opacity: 0; }
-}
-
-@keyframes reveal-card {
-  from { translate: 0 .8rem; opacity: .76; }
-  to { translate: 0 0; opacity: 1; }
 }

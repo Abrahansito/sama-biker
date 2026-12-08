@@ -5,7 +5,9 @@ import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { listPublishedProducts } from "@/lib/catalog-repository";
 import { siteUrl } from "@/lib/site-url";
 import { whatsappLink } from "@/lib/store";
+import { HomeCategories, HomeVideos } from "./home-discovery";
 import { HomeHero } from "./home-hero";
+import { HomeRevealSection } from "./home-reveal";
 import styles from "./home.module.css";
 
 const benefits = [
@@ -15,7 +17,7 @@ const benefits = [
 ];
 
 export default async function Home() {
-  const featured = await listPublishedProducts(true);
+  const [products, featured] = await Promise.all([listPublishedProducts(), listPublishedProducts(true)]);
   const hasFeatured = featured.length > 0;
 
   return (
@@ -30,32 +32,36 @@ export default async function Home() {
         </ul>
       </div>
 
+      <HomeCategories products={products} />
+
       {hasFeatured && (
-        <section className={styles.featured} id="destacados" aria-labelledby="featured-title">
+        <HomeRevealSection className={styles.featured} id="destacados" aria-labelledby="featured-title">
           <div className="shell">
-            <div className={styles.sectionHeading}>
+            <div className={styles.sectionHeading} data-reveal-heading>
               <h2 id="featured-title" className={`display ${styles.sectionTitle}`}>Productos <span>destacados</span></h2>
               <Link href="/catalogo" className={styles.catalogLink}>Ver catálogo completo</Link>
             </div>
-            <div className={`product-grid ${styles.featuredGrid}`}>
+            <div className={`product-grid ${styles.featuredGrid}`} data-reveal-list>
               {featured.map((product) => <ProductCard key={product.id} product={product} origin={siteUrl} />)}
             </div>
           </div>
-        </section>
+        </HomeRevealSection>
       )}
 
-      <section className={styles.special} aria-labelledby="special-title">
+      <HomeVideos />
+
+      <HomeRevealSection className={styles.special} aria-labelledby="special-title">
         <div className={`shell ${styles.specialInner}`}>
-          <div>
+          <div data-reveal-heading>
             <h2 id="special-title" className={`display ${styles.sectionTitle}`}>¿Buscas un repuesto <span>especial?</span></h2>
             <p>Cuéntanos qué pieza necesitas y el modelo de tu moto. También importamos bajo pedido.</p>
           </div>
-          <a className="button button--red" href={whatsappLink("Hola, SAMA BIKERS. Quisiera cotizar un pedido especial.")}
+          <a className="button button--red" data-reveal-item href={whatsappLink("Hola, SAMA BIKERS. Quisiera cotizar un pedido especial.")}
             aria-label="Cotizar pedido especial por WhatsApp" target="_blank" rel="noopener noreferrer">
             <WhatsAppIcon size={19} /> Cotizar pedido especial
           </a>
         </div>
-      </section>
+      </HomeRevealSection>
     </div>
   );
 }

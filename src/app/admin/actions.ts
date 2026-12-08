@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { adminSessionCookie, adminSessionOptions, isAdminSessionConfigured, issueAdminSession } from "@/lib/admin-session";
 import { catalogTag } from "@/lib/catalog-repository";
 import { productPath } from "@/lib/store";
 import { createAuthClient, getCatalogAccess } from "@/lib/supabase/auth";
@@ -9,15 +11,27 @@ import { productImagesBucket } from "@/lib/supabase/config";
 import type { CatalogInsert } from "@/lib/supabase/database";
 
 type FormResult = { error: string } | null;
+type CategoryResult = { error: string } | { created: string };
 
 function field(form: FormData, name: string) {
   const value = form.get(name);
   return typeof value === "string" ? value.trim() : "";
 }
 
+function isProductId(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 80 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(value);
+}
+
+function refreshProduct(id: string) {
+  updateTag(catalogTag);
+  revalidatePath("/admin");
+  revalidatePath(productPath(id));
+}
+
 export async function signIn(_state: FormResult, form: FormData): Promise<FormResult> {
   const client = await createAuthClient();
   if (!client) return { error: "Configura Supabase antes de iniciar sesión." };
+  if (!isAdminSessionConfigured()) return { error: "Falta configurar la clave de sesión del panel." };
 
   const email = field(form, "email");
   const password = form.get("password");
@@ -26,7 +40,7 @@ export async function signIn(_state: FormResult, form: FormData): Promise<FormRe
   }
 
   const login = await client.auth.signInWithPassword({ email, password });
-  if (login.error) return { error: "No se pudo iniciar sesión. Revisa tus credenciales." };
+  if (login.error || !login.data.user) return { error: "No se pudo iniciar sesión. Revisa tus credenciales." };
 
   const access = await client.rpc("is_catalog_admin");
   if (!access.data) {
@@ -34,13 +48,45 @@ export async function signIn(_state: FormResult, form: FormData): Promise<FormRe
     return { error: access.error ? "No se pudieron comprobar los permisos." : "Esta cuenta no tiene acceso al panel." };
   }
 
+  const session = issueAdminSession(login.data.user.id);
+  (await cookies()).set(adminSessionCookie, session.value, adminSessionOptions);
   redirect("/admin");
 }
 
 export async function signOut() {
+  (await cookies()).set(adminSessionCookie, "", { ...adminSessionOptions, maxAge: 0, expires: new Date(0) });
   const client = await createAuthClient();
   if (client) await client.auth.signOut({ scope: "local" });
   redirect("/admin");
+}
+
+export async function createCategory(form: FormData): Promise<CategoryResult> {
+  const access = await getCatalogAccess();
+  if (access.status !== "admin") return { error: "No tienes permiso para crear categorías." };
+
+  const name = field(form, "name");
+  if (!name || name.length > 60) return { error: "Escribe un nombre de hasta 60 caracteres." };
+
+  const { error } = await access.client.from("catalog_categories").insert({ name });
+  if (error?.code === "23505") return { error: "Ya existe una categoría con ese nombre." };
+  if (error) return { error: "No se pudo guardar la categoría. Recarga el panel e inténtalo de nuevo." };
+
+  revalidatePath("/admin");
+  return { created: name };
+}
+
+export async function deleteProduct(id: string): Promise<FormResult> {
+  const access = await getCatalogAccess();
+  if (access.status !== "admin") return { error: "No tienes permiso para eliminar productos." };
+  if (!isProductId(id)) return { error: "La referencia del producto no es válida." };
+
+  const { data, error } = await access.client.from("catalog_products").delete().eq("id", id).select("id").maybeSingle();
+  if (error?.code === "42501") return { error: "No se pudo eliminar. Comprueba que la migración del catálogo esté aplicada." };
+  if (error) return { error: "No se pudo eliminar el producto. Inténtalo de nuevo." };
+  if (!data) return { error: "No se encontró el producto. Recarga la lista." };
+
+  refreshProduct(id);
+  return null;
 }
 
 async function photoExtension(file: File) {
@@ -72,7 +118,7 @@ export async function saveProduct(id: string | null, _state: FormResult, form: F
 
   const slug = id ?? name.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
     .replace(/[^a-z0-9]+/g, "-").replace(/^-/, "").slice(0, 80).replace(/-$/, "");
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug) || slug.length > 80) {
+  if (!isProductId(slug)) {
     return { error: "El nombre debe contener al menos una letra o un número para crear el enlace." };
   }
 
@@ -113,11 +159,10 @@ export async function saveProduct(id: string | null, _state: FormResult, form: F
     : await client.from("catalog_products").insert({ id: slug, ...values }).select("id").single();
   if (result.error) {
     if (uploaded && /^[A-Z0-9]{5}$/.test(result.error.code)) await client.storage.from(productImagesBucket).remove([uploaded]);
+    if (result.error.code === "23503") return { error: "Selecciona una categoría registrada." };
     return { error: result.error.code === "23505" ? "Ya existe un producto con ese nombre de enlace." : "No se pudo guardar el producto." };
   }
 
-  updateTag(catalogTag);
-  revalidatePath("/admin");
-  revalidatePath(productPath(slug));
+  refreshProduct(slug);
   redirect(`/admin?editar=${encodeURIComponent(slug)}&guardado=1#editor-producto`);
 }

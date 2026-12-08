@@ -47,6 +47,16 @@ pnpm.cmd test:e2e
    La consulta debe devolver el identificador de una cuenta al autorizarla por primera vez. Para un panel privado, desactiva [Allow new users to sign up](https://supabase.com/docs/guides/auth/general-configuration) en la configuración de Auth.
 
 3. Configura `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` en `.env.local` con la URL del proyecto y la clave `sb_publishable_…`, respectivamente. No uses claves `service_role` ni `sb_secret_…`. Para un despliegue, configura las mismas variables en el alojamiento antes de compilar.
-4. Reinicia `pnpm.cmd dev`, abre `/admin` e inicia sesión. Desde el panel puedes crear, editar, publicar, ocultar y destacar fichas. La primera foto es obligatoria para productos nuevos; las fotos están limitadas a JPG, PNG o WebP de hasta 3 MB.
+4. Añade `ADMIN_SESSION_SECRET` a `.env.local` y al entorno de producción. Genera un valor privado distinto en cada entorno con `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. No lo subas a GitHub ni uses el prefijo `NEXT_PUBLIC_`.
+5. Reinicia `pnpm.cmd dev`, abre `/admin` e inicia sesión. Desde el panel puedes crear, editar, publicar, ocultar y destacar fichas. La primera foto es obligatoria para productos nuevos; las fotos están limitadas a JPG, PNG o WebP de hasta 3 MB.
 
 El público solo puede leer productos publicados. Las cuentas sin permiso no pueden modificar el catálogo. Las fotos subidas al bucket son accesibles por su URL directa, incluso si ocultas la ficha: este bucket es únicamente para imágenes de catálogo, no documentos privados.
+
+El panel vuelve al inicio de sesión tras 15 minutos de inactividad. Solo las interacciones en el panel renuevan ese plazo; navegar por la tienda, recargar la página o dejar una pestaña abierta no lo amplían. Las sesiones anteriores a este cambio requieren iniciar sesión de nuevo.
+
+### Categorías y eliminación de productos
+
+Ejecuta una sola vez `supabase/migrations/202612070001_catalog_categories_and_delete.sql` después de la migración inicial. Si el catálogo ya existe, ejecuta únicamente la migración nueva. Esta registra las categorías de todos los productos actuales, incluso los ocultos, y reserva su creación y la eliminación de fichas a administradores.
+
+- En **Administración > Categorías**, guarda el nombre de la categoría. Después puedes seleccionarla al crear o editar un producto. Una categoría se conserva aunque no tenga productos.
+- En **Productos > Acciones**, usa la papelera y confirma. Esto elimina la ficha del catálogo y conserva sus archivos de imagen. Si solo quieres retirarla temporalmente, edítala y desmarca **Publicado**.

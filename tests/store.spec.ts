@@ -5,17 +5,43 @@ async function expectNoOverflow(page: Page) {
 }
 
 test("el panel tiene estilo propio y protege la edición sin una sesión de administrador", async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/admin?nuevo=1");
-  await expect(page.getByRole("heading", { name: "Administración", exact: true })).toBeVisible();
-  await expect(page.getByRole("main")).toHaveCSS("background-color", "rgb(244, 245, 248)");
+  const title = page.getByRole("heading", { name: "Administración", exact: true });
+  const signIn = page.getByRole("region", { name: "Administración" });
+  const email = signIn.getByLabel("Correo", { exact: true });
+  const configuration = signIn.getByText(/Supabase aún no está conectado\.|Falta configurar la clave de sesión del panel\./);
+  const returnLink = page.getByRole("link", { name: "Volver a la tienda" });
+
+  await expect(title).toBeVisible();
+  await expect(title).toHaveCSS("font-style", "italic");
+  await expect(page.getByRole("main")).toHaveCSS("color-scheme", "dark");
   await expect(page.locator(".site-header, .site-footer")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Guardar producto" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Productos", exact: true })).toHaveCount(0);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-  await expectNoOverflow(page);
+  expect((await signIn.boundingBox())!.x).toBeGreaterThan(720);
+  expect((await page.request.get("/imagen/admin-taller.webp")).ok()).toBe(true);
+  await expect(email.or(configuration)).toBeVisible();
+
+  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    if (await email.isVisible()) {
+      await expect(email).toHaveAttribute("autocomplete", "username");
+      await expect(signIn.getByLabel("Contraseña", { exact: true })).toHaveAttribute("type", "password");
+      await expect(signIn.getByRole("button", { name: "Iniciar sesión" })).toBeInViewport({ ratio: 1 });
+    }
+    await expect(returnLink).toBeInViewport({ ratio: 1 });
+    await expectNoOverflow(page);
+  }
   await page.screenshot({ path: testInfo.outputPath("admin-acceso-movil.png") });
-  await page.getByRole("link", { name: "Volver a la tienda" }).click();
+
+  await page.goto("/admin?categorias=1");
+  await expect(email.or(configuration)).toBeVisible();
+  await expect(page.locator("[data-admin-shell]")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Crear categoría" })).toHaveCount(0);
+
+  await returnLink.click();
   await expect(page.locator(".site-header")).toBeVisible();
 });
 

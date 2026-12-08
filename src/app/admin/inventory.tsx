@@ -1,11 +1,12 @@
 "use client";
 
-import { ExternalLink, PackageSearch, Pencil, Search, X } from "lucide-react";
+import { CircleCheck, ExternalLink, PackageSearch, Pencil, Search, Trash2, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { formatPrice, productPath } from "@/lib/store";
 import type { CatalogRow } from "@/lib/supabase/database";
+import { deleteProduct } from "./actions";
 import styles from "./admin.module.css";
 
 export type ProductSummary = Pick<CatalogRow, "id" | "name" | "category" | "price_cents" | "published"> & { cover: string };
@@ -14,9 +15,58 @@ function normalize(value: string) {
   return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 }
 
+function DeleteProductDialog({ product, onCancel, onDeleted }: {
+  product: ProductSummary;
+  onCancel: () => void;
+  onDeleted: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const [result, action, busy] = useActionState(async () => {
+    const result = await deleteProduct(product.id);
+    if (!result) {
+      dialog.current?.close();
+      onDeleted();
+    }
+    return result;
+  }, null);
+
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    cancel.current?.focus();
+    return () => element?.close();
+  }, []);
+
+  function close() {
+    dialog.current?.close();
+    onCancel();
+  }
+
+  return (
+    <dialog className={styles.deleteDialog} ref={dialog} aria-labelledby="delete-product-title" aria-describedby="delete-product-description"
+      onCancel={(event) => { event.preventDefault(); if (!busy) close(); }}>
+      <h2 id="delete-product-title">Eliminar producto</h2>
+      <p id="delete-product-description">Se eliminará <strong>{product.name}</strong> del catálogo. Esta acción no se puede deshacer.</p>
+      <form action={action}>
+        {result && <p className={styles.error} role="alert">{result.error}</p>}
+        <div className={styles.dialogActions}>
+          <button type="button" className={styles.secondary} onClick={close} disabled={busy} ref={cancel}>Cancelar</button>
+          <button type="submit" className={styles.primary} disabled={busy}>
+            <Trash2 size={16} aria-hidden="true" /> {busy ? "Eliminando…" : "Eliminar producto"}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
 export function Inventory({ products }: { products: ProductSummary[] }) {
+  const searchField = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
+  const [selected, setSelected] = useState<ProductSummary | null>(null);
+  const [deleted, setDeleted] = useState("");
   const query = normalize(search);
   const visible = products.filter((product) =>
     (status === "all" || (status === "published" ? product.published : !product.published)) &&
@@ -30,7 +80,7 @@ export function Inventory({ products }: { products: ProductSummary[] }) {
         <div className={styles.filters}>
           <div className={styles.search}>
             <Search size={17} aria-hidden="true" />
-            <input type="search" aria-label="Buscar productos" placeholder="Buscar…" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <input ref={searchField} type="search" aria-label="Buscar productos" placeholder="Buscar…" value={search} onChange={(event) => setSearch(event.target.value)} />
             {search && <button type="button" aria-label="Limpiar búsqueda" title="Limpiar búsqueda" onClick={() => setSearch("")}><X size={15} aria-hidden="true" /></button>}
           </div>
           <select aria-label="Filtrar por estado" value={status} onChange={(event) => setStatus(event.target.value)}>
@@ -40,6 +90,7 @@ export function Inventory({ products }: { products: ProductSummary[] }) {
           </select>
         </div>
       </div>
+      {deleted && <p className={`${styles.saved} ${styles.inventoryNotice}`} role="status"><CircleCheck size={17} aria-hidden="true" /> Se eliminó «{deleted}».</p>}
 
       {visible.length ? (
         <table className={styles.table}>
@@ -66,6 +117,10 @@ export function Inventory({ products }: { products: ProductSummary[] }) {
                     <Link className={styles.iconButton} href={`/admin?editar=${encodeURIComponent(product.id)}`} aria-label={`Editar ${product.name}`} title="Editar producto">
                       <Pencil size={16} aria-hidden="true" />
                     </Link>
+                    <button type="button" className={`${styles.iconButton} ${styles.deleteIcon}`} aria-label={`Eliminar ${product.name}`}
+                      title="Eliminar producto" onClick={() => setSelected(product)}>
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -79,6 +134,11 @@ export function Inventory({ products }: { products: ProductSummary[] }) {
           {products.length > 0 && <button type="button" className={styles.secondary} onClick={() => { setSearch(""); setStatus("all"); }}>Limpiar filtros</button>}
         </div>
       )}
+      {selected && <DeleteProductDialog product={selected} onCancel={() => setSelected(null)} onDeleted={() => {
+        setDeleted(selected.name);
+        setSelected(null);
+        searchField.current?.focus({ preventScroll: true });
+      }} />}
     </section>
   );
 }

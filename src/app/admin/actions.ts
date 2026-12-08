@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { adminSessionCookie, adminSessionOptions, isAdminSessionConfigured, issueAdminSession } from "@/lib/admin-session";
+import { field, maxPhotoBytes, maxProductPhotos, readProductFields } from "@/lib/catalog-fields";
 import { catalogTag } from "@/lib/catalog-repository";
 import { productPath } from "@/lib/store";
 import { createAuthClient, getCatalogAccess } from "@/lib/supabase/auth";
@@ -12,11 +13,6 @@ import type { CatalogInsert } from "@/lib/supabase/database";
 
 type FormResult = { error: string } | null;
 type CategoryResult = { error: string } | { created: string };
-
-function field(form: FormData, name: string) {
-  const value = form.get(name);
-  return typeof value === "string" ? value.trim() : "";
-}
 
 function isProductId(value: unknown): value is string {
   return typeof value === "string" && value.length <= 80 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(value);
@@ -96,69 +92,71 @@ async function photoExtension(file: File) {
   if (file.type === "image/webp" && String.fromCharCode(...bytes.slice(0, 4), ...bytes.slice(8, 12)) === "RIFFWEBP") return "webp";
 }
 
+export async function uploadProductPhoto(form: FormData): Promise<{ path: string } | { error: string }> {
+  const access = await getCatalogAccess();
+  if (access.status !== "admin") return { error: "Tu sesión no permite subir fotos. Vuelve a iniciar sesión." };
+
+  const photo = form.get("photo");
+  if (!(photo instanceof File) || !photo.size || photo.size > maxPhotoBytes) {
+    return { error: "Selecciona una foto de hasta 3 MB." };
+  }
+  const extension = await photoExtension(photo);
+  if (!extension) return { error: "Selecciona una foto JPG, PNG o WebP válida." };
+
+  const path = `gallery/${crypto.randomUUID()}.${extension}`;
+  const { error } = await access.client.storage.from(productImagesBucket).upload(path, photo, {
+    contentType: photo.type, cacheControl: "31536000",
+  });
+  return error ? { error: "No se pudo subir la foto. Inténtalo de nuevo." } : { path };
+}
+
 export async function saveProduct(id: string | null, _state: FormResult, form: FormData): Promise<FormResult> {
   const access = await getCatalogAccess();
   if (access.status !== "admin") return { error: "No tienes permiso para editar el catálogo." };
   const { client } = access;
 
-  const name = field(form, "name");
-  const category = field(form, "category");
-  const description = field(form, "description");
-  const price = field(form, "price");
-  const badge = field(form, "badge") || null;
-  const features = field(form, "features").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  if (!name || name.length > 120 || !category || category.length > 60 || !description || description.length > 2000) {
-    return { error: "Revisa el nombre, la categoría y la descripción." };
-  }
-  if (!/^\d{1,6}(?:[.,]\d{1,2})?$/.test(price)) return { error: "Escribe un precio válido en soles, con hasta dos decimales." };
-  if (badge !== null && badge !== "NUEVO" && badge !== "OFERTA") return { error: "Selecciona una etiqueta válida." };
-  if (features.length > 12 || features.some((line) => line.length > 160)) {
-    return { error: "Usa hasta 12 especificaciones de 160 caracteres como máximo por línea." };
-  }
+  const parsed = readProductFields(form);
+  if ("error" in parsed) return parsed;
 
-  const slug = id ?? name.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
+  const slug = id ?? parsed.values.name.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
     .replace(/[^a-z0-9]+/g, "-").replace(/^-/, "").slice(0, 80).replace(/-$/, "");
   if (!isProductId(slug)) {
     return { error: "El nombre debe contener al menos una letra o un número para crear el enlace." };
   }
 
-  let images: string[] = [];
+  const images = form.getAll("images");
+  if (!images.length || images.length > maxProductPhotos || new Set(images).size !== images.length ||
+    !images.every((image): image is string => typeof image === "string")) {
+    return { error: `Selecciona entre 1 y ${maxProductPhotos} fotos, incluida la principal.` };
+  }
+
+  let currentImages: string[] = [];
   if (id) {
     const current = await client.from("catalog_products").select("images").eq("id", id).maybeSingle();
     if (current.error || !current.data) return { error: "No se encontró el producto. Recarga el panel." };
-    images = current.data.images;
+    currentImages = current.data.images;
   }
 
-  const photo = form.get("photo");
-  let uploaded: string | undefined;
-  if (photo instanceof File && photo.size > 0) {
-    if (photo.size > 3 * 1024 * 1024) return { error: "La foto no puede superar 3 MB." };
-    const extension = await photoExtension(photo);
-    if (!extension) return { error: "Selecciona una foto JPG, PNG o WebP válida." };
-
-    const path = `${slug}/${crypto.randomUUID()}.${extension}`;
-    const { error } = await client.storage.from(productImagesBucket).upload(path, photo, {
-      contentType: photo.type, cacheControl: "31536000",
-    });
-    if (error) return { error: "No se pudo subir la foto." };
-    uploaded = path;
-    images = [path, ...images.slice(1)];
+  const added = images.filter((image) => !currentImages.includes(image));
+  const bucket = client.storage.from(productImagesBucket);
+  const checks = await Promise.all(added.map(async (image) => {
+    if (!/^gallery\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(jpg|png|webp)$/.test(image)) return false;
+    const { data, error } = await bucket.exists(image);
+    return !error && data === true;
+  }));
+  if (checks.includes(false)) {
+    return { error: "No se pudo verificar una foto. Recarga el panel o vuelve a añadirla." };
   }
-  if (!images.length) return { error: "Selecciona una foto para el producto nuevo." };
 
-  const [soles, cents = ""] = price.replace(",", ".").split(".");
-  const values: Omit<CatalogInsert, "id"> = {
-    name, category, description, badge, features, images,
-    price_cents: Number(soles) * 100 + Number(cents.padEnd(2, "0")),
-    published: form.get("published") === "on",
-    featured: form.get("featured") === "on",
-  };
+  const values: Omit<CatalogInsert, "id"> = { ...parsed.values, images };
 
   const result = id
     ? await client.from("catalog_products").update(values).eq("id", id).select("id").single()
     : await client.from("catalog_products").insert({ id: slug, ...values }).select("id").single();
   if (result.error) {
-    if (uploaded && /^[A-Z0-9]{5}$/.test(result.error.code)) await client.storage.from(productImagesBucket).remove([uploaded]);
+    if (result.error.code === "PGRST204" || result.error.code === "42703") {
+      return { error: "Aplica la migración de fichas de producto en Supabase antes de guardar." };
+    }
     if (result.error.code === "23503") return { error: "Selecciona una categoría registrada." };
     return { error: result.error.code === "23505" ? "Ya existe un producto con ese nombre de enlace." : "No se pudo guardar el producto." };
   }

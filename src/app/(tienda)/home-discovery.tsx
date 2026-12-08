@@ -1,11 +1,11 @@
 import { ArrowRight, ArrowUpRight, Clapperboard } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { RevealSection } from "@/components/reveal-section";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import type { Product } from "@/data/products";
 import { catalogGroupPath, catalogGroups, groupForProduct } from "@/lib/catalog-groups";
 import { whatsappLink } from "@/lib/store";
-import { HomeRevealSection } from "./home-reveal";
 import styles from "./home.module.css";
 
 const categoryDetails = {
@@ -33,7 +33,7 @@ const videos: { title: string; href: string; thumbnail?: string }[] = [
 
 export function HomeCategories({ products }: { products: Product[] }) {
   return (
-    <HomeRevealSection className={styles.categorySection} aria-labelledby="category-title">
+    <RevealSection className={styles.categorySection} aria-labelledby="category-title">
       <div className="shell">
         <div className={styles.sectionHeading} data-reveal-heading>
           <h2 id="category-title" className={`display ${styles.sectionTitle}`}>Categorías</h2>
@@ -67,13 +67,13 @@ export function HomeCategories({ products }: { products: Product[] }) {
           })}
         </ul>
       </div>
-    </HomeRevealSection>
+    </RevealSection>
   );
 }
 
 export function HomeVideos() {
   return (
-    <HomeRevealSection className={styles.videoSection} aria-labelledby="videos-title">
+    <RevealSection className={styles.videoSection} aria-labelledby="videos-title">
       <div className="shell">
         <div className={styles.sectionHeading} data-reveal-heading>
           <h2 id="videos-title" className={`display ${styles.sectionTitle}`}>Sama Bikers <span>en acción</span></h2>
@@ -100,6 +100,6 @@ export function HomeVideos() {
           ))}
         </ul>
       </div>
-    </HomeRevealSection>
+    </RevealSection>
   );
 }

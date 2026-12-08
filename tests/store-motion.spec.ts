@@ -12,7 +12,7 @@ async function observeReveals(page: Page) {
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
       const animation = animate.call(this, frames, options);
-      const section = this.closest("section[aria-labelledby]");
+      const section = this.closest("section[aria-labelledby]:has([data-reveal-heading])");
       const title = section?.getAttribute("aria-labelledby");
       const hasOpacity = Array.isArray(frames) ? frames.some((frame) => "opacity" in frame) : frames && "opacity" in frames;
       if (section && title && hasOpacity && this.matches("[data-reveal-heading], [data-reveal-list] > *, [data-reveal-item]")) {
@@ -105,6 +105,77 @@ test("activar movimiento reducido cancela las entradas pendientes", async ({ pag
   await scrollToHeading(page, "featured-title");
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   expect(await page.evaluate(() => window.homeRevealEvents.length)).toBe(events);
+});
+
+test("Catálogo muestra el título antes de los productos y no repite la entrada al buscar", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await observeReveals(page);
+  await page.goto("/catalogo");
+
+  const count = page.getByRole("status");
+  await expect(count).toHaveText("4 productos");
+  await expect.poll(async () => (await eventsFor(page, "catalog-title")).map(({ index }) => index)).toEqual([-1, 0, 1, 2, 3]);
+  const entrance = await eventsFor(page, "catalog-title");
+  expect(entrance[1].start).toBeGreaterThanOrEqual(entrance[0].end - 5);
+  const grid = page.locator(".catalog-grid");
+  await expect(grid.locator("article").last()).toHaveCSS("opacity", "1");
+  await page.screenshot({ path: testInfo.outputPath("catalogo-escritorio.png") });
+
+  await page.getByRole("searchbox").fill("faro");
+  await expect(count).toHaveText("1 producto");
+  await expect(grid.locator("article")).toHaveCount(1);
+  expect(await eventsFor(page, "catalog-title")).toEqual(entrance);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/catalogo");
+  await expect(count).toHaveText("4 productos");
+  await expect(grid.locator("article").first()).toHaveCSS("opacity", "1");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: testInfo.outputPath("catalogo-movil.png") });
+});
+
+test("Contacto anima sus bloques sin mover los campos al escribir", async ({ page }, testInfo) => {
+  await page.route("https://www.google.com/maps**", (route) => route.fulfill({ body: "Mapa" }));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await observeReveals(page);
+
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 760 : 900 });
+    await page.goto("/contacto");
+    await expect.poll(async () => (await eventsFor(page, "contact-title")).slice(0, 3).map(({ index }) => index)).toEqual([-1, 0, 1]);
+
+    const name = page.getByLabel("Nombre completo");
+    await name.fill("Ana Pérez");
+    const message = page.getByLabel("¿En qué podemos ayudarte?");
+    await message.fill("Busco un repuesto.");
+    const map = page.getByTitle("Mapa de Chiclayo, Perú");
+    await map.scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await eventsFor(page, "contact-title")).map(({ index }) => index)).toEqual([-1, 0, 1, 2]);
+    await expect(map).toHaveCSS("opacity", "1");
+    await expect(name).toHaveValue("Ana Pérez");
+    await expect(message).toHaveValue("Busco un repuesto.");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.screenshot({ path: testInfo.outputPath(`contacto-${width}.png`) });
+  }
+});
+
+test("Catálogo y Contacto muestran sus controles sin animaciones con movimiento reducido", async ({ page }) => {
+  await page.route("https://www.google.com/maps**", (route) => route.fulfill({ body: "Mapa" }));
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await observeReveals(page);
+
+  await page.goto("/catalogo");
+  await expect(page.getByRole("status")).toHaveText("4 productos");
+  await expect(page.locator(".catalog-grid article").first()).toHaveCSS("opacity", "1");
+  expect(await eventsFor(page, "catalog-title")).toEqual([]);
+
+  await page.goto("/contacto");
+  await expect(page.locator(".contact-form")).toHaveCSS("opacity", "1");
+  await expect(page.locator("[data-reveal-pending]")).toHaveCount(0);
+  expect(await eventsFor(page, "contact-title")).toEqual([]);
 });
 
 test.describe("sin JavaScript", () => {

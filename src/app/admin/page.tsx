@@ -190,9 +190,9 @@ async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchP
               {categories?.length === 0 && (
                 <Link className={styles.secondary} href="/admin?categorias=1"><Plus size={16} aria-hidden="true" /> Crear categoría</Link>
               )}
-              <ProductForm key={product ? `${product.id}:${product.images[0]}` : "new"} product={product}
+              <ProductForm key={product ? `${product.id}:${product.images.join("|")}` : "new"} product={product}
                 categories={categories ?? [...new Set(data.map(({ category }) => category))].sort((a, b) => a.localeCompare(b, "es"))}
-                allowCustomCategory={missingMigration} cover={product && catalogImageUrl(product.images[0])} />
+                allowCustomCategory={missingMigration} imageUrls={product?.images.map(catalogImageUrl) ?? []} />
             </div>
           )}
         </section>

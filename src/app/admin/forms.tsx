@@ -1,10 +1,11 @@
 "use client";
 
 import { CircleCheck, Plus, Save } from "lucide-react";
-import Image from "next/image";
-import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
+import { readProductFields } from "@/lib/catalog-fields";
 import type { CatalogRow } from "@/lib/supabase/database";
-import { createCategory, saveProduct, signIn } from "./actions";
+import { createCategory, saveProduct, signIn, uploadProductPhoto } from "./actions";
+import { ProductPhotos, type ProductPhoto } from "./product-photos";
 import styles from "./admin.module.css";
 
 export function LoginForm() {
@@ -50,64 +51,122 @@ export function CategoryForm() {
   );
 }
 
-export function ProductForm({ product, cover, categories, allowCustomCategory }: {
+export function ProductForm({ product, imageUrls, categories, allowCustomCategory }: {
   product?: CatalogRow;
-  cover?: string;
+  imageUrls: string[];
   categories: string[];
   allowCustomCategory: boolean;
 }) {
-  const [result, action, busy] = useActionState(saveProduct.bind(null, product?.id ?? null), null);
+  const [photos, setPhotos] = useState<ProductPhoto[]>(() => product?.images.map((path, index) => (
+    { id: path, path, src: imageUrls[index] }
+  )) ?? []);
+  const uploaded = useRef(new Map<File, string>());
+  const [progress, setProgress] = useState("");
+  const [result, action, busy] = useActionState(async (_state: { error: string } | null, values: FormData) => {
+    const parsed = readProductFields(values);
+    if ("error" in parsed) return parsed;
+    if (!photos.length) return { error: "Agrega al menos una foto principal." };
+
+    // One request per file keeps each upload within the hosting payload limit.
+    try {
+      for (const [index, photo] of photos.entries()) {
+        if ("path" in photo) {
+          values.append("images", photo.path);
+          continue;
+        }
+        let path = uploaded.current.get(photo.file);
+        if (!path) {
+          setProgress(`Subiendo foto ${index + 1} de ${photos.length}…`);
+          const file = new FormData();
+          file.set("photo", photo.file);
+          const result = await uploadProductPhoto(file);
+          if ("error" in result) return result;
+          path = result.path;
+          uploaded.current.set(photo.file, path);
+        }
+        values.append("images", path);
+      }
+    } catch {
+      return { error: "No se pudo completar la subida. Comprueba tu conexión e inténtalo de nuevo." };
+    } finally {
+      setProgress("");
+    }
+
+    return saveProduct(product?.id ?? null, null, values);
+  }, null);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const values = new FormData(event.currentTarget);
     startTransition(() => action(values));
   }
 
   return (
     <form className={styles.form} action={action} onSubmit={submit}>
-      <div className={styles.formRow}>
-        <label>Nombre<input name="name" maxLength={120} defaultValue={product?.name} required /></label>
-        <label>Categoría
-          {allowCustomCategory ? (
-            <input name="category" list="admin-categories" maxLength={60} defaultValue={product?.category} required />
-          ) : (
-            <select name="category" defaultValue={product?.category ?? ""} required>
-              <option value="" disabled>Selecciona una categoría</option>
-              {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+      <fieldset className={styles.productFields} disabled={busy}>
+        <div className={styles.formRow}>
+          <label>Nombre<input name="name" maxLength={120} defaultValue={product?.name} required /></label>
+          <label>Categoría
+            {allowCustomCategory ? (
+              <input name="category" list="admin-categories" maxLength={60} defaultValue={product?.category} required />
+            ) : (
+              <select name="category" defaultValue={product?.category ?? ""} required>
+                <option value="" disabled>Selecciona una categoría</option>
+                {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+              </select>
+            )}
+          </label>
+          {allowCustomCategory && <datalist id="admin-categories">{categories.map((category) => <option key={category} value={category} />)}</datalist>}
+        </div>
+        <div className={styles.formRow}>
+          <label>Precio actual (S/)
+            <input name="price" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" maxLength={9}
+              defaultValue={product ? (product.price_cents / 100).toFixed(2) : undefined} required />
+          </label>
+          <label>Precio anterior (S/)
+            <input name="regularPrice" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" maxLength={9}
+              placeholder="Sin oferta" defaultValue={product?.regular_price_cents != null ? (product.regular_price_cents / 100).toFixed(2) : undefined} />
+          </label>
+        </div>
+        <div className={styles.formRow}>
+          <label>Stock (unidades)
+            <input name="stock" type="number" inputMode="numeric" min={0} max={99999} step={1}
+              placeholder="Sin confirmar" defaultValue={product?.stock_quantity ?? undefined} />
+            <span className={styles.muted}>0 = agotado. Vacío = por confirmar.</span>
+          </label>
+          <label>Etiqueta
+            <select name="badge" defaultValue={product?.badge ?? ""}>
+              <option value="">Sin etiqueta</option><option>NUEVO</option><option>OFERTA</option>
             </select>
-          )}
+          </label>
+        </div>
+        <div className={styles.formRow}>
+          <label>Tallas
+            <input name="sizes" maxLength={502} placeholder="S, M, L, XL" defaultValue={product?.sizes?.join(", ")} />
+          </label>
+          <label>Colores
+            <input name="colors" maxLength={502} placeholder="Rojo, Azul, Verde" defaultValue={product?.colors?.join(", ")} />
+          </label>
+        </div>
+        <label>Descripción
+          <textarea name="description" rows={4} maxLength={2000} defaultValue={product?.description} required />
         </label>
-        {allowCustomCategory && <datalist id="admin-categories">{categories.map((category) => <option key={category} value={category} />)}</datalist>}
-      </div>
-      <div className={styles.formRow}>
-        <label>Precio (S/)
-          <input name="price" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" maxLength={9}
-            defaultValue={product ? (product.price_cents / 100).toFixed(2) : undefined} required />
+        <label>Especificaciones
+          <textarea name="features" rows={3} maxLength={1931} placeholder="Una por línea" defaultValue={product?.features.join("\n")} />
         </label>
-        <label>Etiqueta
-          <select name="badge" defaultValue={product?.badge ?? ""}>
-            <option value="">Sin etiqueta</option><option>NUEVO</option><option>OFERTA</option>
-          </select>
-        </label>
-      </div>
-      <label>Descripción
-        <textarea name="description" rows={4} maxLength={2000} defaultValue={product?.description} required />
-      </label>
-      <label>Especificaciones
-        <textarea name="features" rows={3} maxLength={1931} placeholder="Una por línea" defaultValue={product?.features.join("\n")} />
-      </label>
-      <div className={styles.photo}>
-        {cover && <div className={styles.thumbnail}><Image src={cover} alt="Foto principal actual" fill sizes="68px" /></div>}
-        <label>Foto principal <span className={styles.muted}>(JPG, PNG o WebP, hasta 3 MB)</span>
-          <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required={!product} />
-        </label>
-      </div>
-      <div className={styles.visibility}>
-        <label><input name="published" type="checkbox" defaultChecked={product?.published} /> Publicado</label>
-        <label><input name="featured" type="checkbox" defaultChecked={product?.featured} /> Destacado en Inicio</label>
-      </div>
+        <ProductPhotos photos={photos} onChange={(next) => {
+          const retained = new Set(next.flatMap((photo) => "file" in photo ? [photo.file] : []));
+          uploaded.current.forEach((_, file) => { if (!retained.has(file)) uploaded.current.delete(file); });
+          setPhotos(next);
+        }} />
+        <div className={styles.visibility}>
+          <label><input name="published" type="checkbox" defaultChecked={product?.published} /> Publicado</label>
+          <label><input name="featured" type="checkbox" defaultChecked={product?.featured} /> Destacado en Inicio</label>
+        </div>
+      </fieldset>
       {result && <p className={styles.error} role="alert">{result.error}</p>}
+      {progress && <p className={styles.muted} role="status">{progress}</p>}
       <button className={styles.primary} type="submit" disabled={busy}>
         <Save size={17} aria-hidden="true" /> {busy ? "Guardando…" : "Guardar producto"}
       </button>

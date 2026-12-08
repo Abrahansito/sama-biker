@@ -192,17 +192,27 @@
 .categoryList li { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-top: 1px solid var(--border); font-size: .9rem; overflow-wrap: anywhere; }
 .categoryList li svg { flex-shrink: 0; color: var(--subtle); }
 .categoryEmpty { padding: 0 16px 16px; color: var(--subtle); font-size: .875rem; }
-.formRow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.formRow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; }
 .form label { min-width: 0; display: grid; gap: 5px; font-size: .875rem; font-weight: 600; }
 .form input:not([type="checkbox"]), .form select, .form textarea { min-width: 0; width: 100%; min-height: 43px; padding: 9px 10px; background: var(--surface); color: var(--ink); border: 1px solid #bdc5d1; border-radius: 6px; font-size: 1rem; font-weight: 400; }
 .form textarea { resize: vertical; }
-.form input[type="file"] { font-size: .85rem; }
-.form input::file-selector-button { border: 0; background: #edf0f5; color: var(--ink); padding: 4px 8px; margin-right: 6px; cursor: pointer; }
 .form button { justify-self: start; }
-.photo { display: flex; align-items: center; gap: 10px; }
-.photo label { flex: 1; }
-.photo .muted { font-weight: 400; }
-.thumbnail { width: 68px; aspect-ratio: 1; }
+.productFields, .photoEditor { display: grid; gap: 14px; min-inline-size: 0; }
+.photoEditor { padding: 12px; border: 1px solid var(--border); border-radius: 7px; }
+.photoEditor legend { padding-inline: 5px; font-size: .89rem; font-weight: 650; }
+.photoEditor .muted, .productFields label .muted { font-weight: 400; font-size: .78rem; }
+.photoList { display: grid; gap: 6px; }
+.photoList li { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 7px 10px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.thumbnail { position: relative; width: 54px; aspect-ratio: 1; background: #f0f2f4; overflow: hidden; border: 1px solid var(--border); border-radius: 6px; }
+.thumbnail img { object-fit: contain; padding: 3px; }
+.photoLabel { display: grid; font-size: .84rem; }
+.photoLabel span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.photoActions { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.photoActions button:disabled, .form .primary:disabled { opacity: .5; cursor: not-allowed; }
+.photoPicker { justify-self: start; cursor: pointer; }
+.hiddenPhotoInput { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.photoPicker:focus-within .secondary { outline: 2px solid var(--brand); outline-offset: 3px; }
+.photoPicker:has(input:disabled) .secondary { opacity: .5; cursor: not-allowed; }
 .visibility { display: flex; flex-wrap: wrap; gap: 7px 20px; }
 .visibility label { display: flex; align-items: center; gap: 8px; min-height: 36px; }
 .visibility input { appearance: auto; width: 16px; height: 16px; accent-color: var(--brand); }
@@ -315,6 +325,9 @@
   .formRow { grid-template-columns: minmax(0, 1fr); }
   .categoryForm { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .editorBody { padding: 15px; }
+  .photoList li { grid-template-columns: 54px minmax(0, 1fr); }
+  .photoActions { grid-column: 1 / -1; justify-content: flex-start; }
+  .photoActions button { width: 44px; height: 44px; }
   .accountDetails span { max-width: 115px; }
 }
 

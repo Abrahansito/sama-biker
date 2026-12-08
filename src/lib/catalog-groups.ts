@@ -2,7 +2,7 @@ import type { Product } from "@/data/products";
 
 export const catalogGroups = [
   { id: "cobertores", label: "Cobertores", match: /\b(?:cobertor(?:es)?|fundas?)\b/ },
-  { id: "iluminacion", label: "Iluminación", match: /\b(?:iluminacion|luz|luces|faros?|neblineros?|exploradoras?|intermitentes?|direccionales?|focos?)\b/ },
+  { id: "iluminacion", label: "Iluminación", match: /\b(?:iluminacion|luz|luces|faros?|neblineros?|exploradoras?|intermitentes?|direccionales?|focos?|cintas?\s+neon)\b/ },
   { id: "accesorios", label: "Accesorios", match: /\b(?:accesorios?|portacelular(?:es)?|soportes?|candados?)\b/ },
 ] as const;
 

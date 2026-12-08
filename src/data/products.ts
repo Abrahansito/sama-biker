@@ -3,6 +3,10 @@ export type Product = {
   name: string;
   category: string;
   price: number;
+  regularPrice?: number;
+  stock?: number;
+  sizes?: string[];
+  colors?: string[];
   badge?: "NUEVO" | "OFERTA";
   images: [string, ...string[]];
   description?: string;
@@ -28,7 +32,7 @@ export const products: Product[] = [
   {
     id: "faro-neblinero",
     name: "Faro neblinero LED",
-    category: "Indumentaria",
+    category: "Iluminación",
     price: 35,
     badge: "NUEVO",
     images: ["/imagen/Faro neblinero.jpg"],
@@ -52,7 +56,7 @@ export const products: Product[] = [
   {
     id: "Exploradora-led-3x3",
     name: "EXPLORADORA LED 3X3",
-    category: "Repuestos",
+    category: "Iluminación",
     price: 130,
     images: ["/imagen/EXPLORADORA LED 3X3.jpg"],
     description: "Exploradora LED 3x3 para quienes buscan añadir una luz auxiliar a su moto. Antes de comprarla, consulta si es compatible con tu modelo y qué necesitas para instalarla.",

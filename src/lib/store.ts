@@ -25,13 +25,17 @@ export function formatPrice(price: number) {
   return money.format(price);
 }
 
-export function productMessage(product: Pick<Product, "id" | "name" | "price">, origin: string) {
+export type ProductSelection = { size?: string; color?: string };
+
+export function productMessage(product: Pick<Product, "id" | "name" | "price" | "stock">, origin: string, selection?: ProductSelection) {
   return [
     "Hola, SAMA BIKERS. Me interesa este producto:",
     `Producto: ${product.name}`,
     `Referencia: ${product.id}`,
     `Precio publicado: ${formatPrice(product.price)}`,
+    ...(selection?.size ? [`Talla: ${selection.size}`] : []),
+    ...(selection?.color ? [`Color: ${selection.color}`] : []),
     ...(origin ? [new URL(productPath(product.id), origin).href] : []),
-    "¿Está disponible?",
+    product.stock === 0 ? "¿Cuándo volverá a estar disponible?" : "¿Está disponible?",
   ].join("\n");
 }

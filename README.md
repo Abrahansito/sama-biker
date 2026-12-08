@@ -60,3 +60,12 @@ Ejecuta una sola vez `supabase/migrations/202612070001_catalog_categories_and_de
 
 - En **Administración > Categorías**, guarda el nombre de la categoría. Después puedes seleccionarla al crear o editar un producto. Una categoría se conserva aunque no tenga productos.
 - En **Productos > Acciones**, usa la papelera y confirma. Esto elimina la ficha del catálogo y conserva sus archivos de imagen. Si solo quieres retirarla temporalmente, edítala y desmarca **Publicado**.
+
+### Galería, stock y ofertas
+
+Tras desplegar esta versión, ejecuta una sola vez `supabase/migrations/202612080001_catalog_product_details.sql` en **Supabase > SQL Editor**. Añade el stock, el precio anterior y las tallas y colores. Reclasifica el Faro neblinero LED y la Exploradora LED 3x3 en **Iluminación** si aún conservan sus categorías de origen.
+
+- En **Productos > Nuevo producto** o **Editar**, selecciona hasta 8 fotos de una vez (JPG, PNG o WebP, hasta 3 MB cada una). La primera se muestra en el catálogo. Usa la estrella para elegir la principal y las flechas para ordenar el resto. Las nuevas fotos se guardan en Supabase Storage; la ficha guarda sus referencias en ese orden. Quitar una foto de la ficha no borra el archivo del bucket.
+- Si conoces el stock, registra las unidades totales del producto, no por talla o color. `0` muestra **Agotado**; vacío deja la disponibilidad por confirmar. Para una oferta, escribe el precio de venta en **Precio actual** y el precio habitual en **Precio anterior**; el descuento se calcula sin que lo escribas.
+- Para vender varios colores de una cinta neón, crea una sola ficha en **Iluminación**, añade las fotos de los colores y escribe los nombres separados por coma en **Colores**. También puedes añadir **Tallas**. El cliente puede elegirlas en la ficha; la consulta por WhatsApp incluye la elección.
+- La migración prepara dos borradores con las fotos proporcionadas: **Llanta Kingstone 4.50-12** (S/ 110, dos fotos) y **Cobertor para moto** (S/ 55, tallas S, M, L y XL). Entra en el panel, revisa su disponibilidad y marca **Publicado** cuando estén listos.

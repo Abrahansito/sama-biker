@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Catalog } from "@/components/catalog";
+import { RevealSection } from "@/components/reveal-section";
 import { catalogGroup, groupForProduct } from "@/lib/catalog-groups";
 import { listPublishedProducts } from "@/lib/catalog-repository";
 import { siteUrl } from "@/lib/site-url";
@@ -19,14 +20,14 @@ async function CatalogResults({ searchParams }: Pick<PageProps<"/catalogo">, "se
 
 export default function CatalogPage({ searchParams }: PageProps<"/catalogo">) {
   return (
-    <div className="shell inner-page">
-      <header className="section-heading page-heading">
-        <h1 className="display">Catálogo <span className="accent">completo</span></h1>
+    <RevealSection className="shell inner-page" aria-labelledby="catalog-title" animateVisible streamedItems>
+      <header className="section-heading page-heading" data-reveal-heading>
+        <h1 id="catalog-title" className="display">Catálogo <span className="accent">completo</span></h1>
         <p>Repuestos y accesorios para tu moto.</p>
       </header>
       <Suspense fallback={<p className="catalog-loading" role="status">Cargando productos…</p>}>
         <CatalogResults searchParams={searchParams} />
       </Suspense>
-    </div>
+    </RevealSection>
   );
 }

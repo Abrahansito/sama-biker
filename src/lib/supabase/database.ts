@@ -20,6 +20,12 @@ export type CatalogInsert = Omit<CatalogRow, "created_at" | "sort_order">;
 export type Database = {
   public: {
     Tables: {
+      catalog_categories: {
+        Row: { name: string };
+        Insert: { name: string };
+        Update: { name?: string };
+        Relationships: [];
+      };
       catalog_products: {
         Row: CatalogRow;
         Insert: CatalogInsert;

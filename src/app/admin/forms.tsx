@@ -1,10 +1,10 @@
 "use client";
 
-import { LogIn, Save } from "lucide-react";
+import { CircleCheck, Plus, Save } from "lucide-react";
 import Image from "next/image";
-import { startTransition, useActionState, type FormEvent } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
 import type { CatalogRow } from "@/lib/supabase/database";
-import { saveProduct, signIn } from "./actions";
+import { createCategory, saveProduct, signIn } from "./actions";
 import styles from "./admin.module.css";
 
 export function LoginForm() {
@@ -19,13 +19,43 @@ export function LoginForm() {
       </label>
       {result && <p className={styles.error} role="alert">{result.error}</p>}
       <button className={styles.primary} type="submit" disabled={busy}>
-        <LogIn size={17} aria-hidden="true" /> {busy ? "Ingresando…" : "Iniciar sesión"}
+        {busy ? "Ingresando…" : "Iniciar sesión"}
       </button>
     </form>
   );
 }
 
-export function ProductForm({ product, cover, categories }: { product?: CatalogRow; cover?: string; categories: string[] }) {
+export function CategoryForm() {
+  const [name, setName] = useState("");
+  const [result, action, busy] = useActionState(async (_: Awaited<ReturnType<typeof createCategory>> | null, form: FormData) => {
+    const result = await createCategory(form);
+    if ("created" in result) setName("");
+    return result;
+  }, null);
+
+  return (
+    <form action={action} className={`${styles.form} ${styles.categoryForm}`}>
+      <label>Nombre de la categoría
+        <input name="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={60} readOnly={busy} required />
+      </label>
+      <button className={styles.primary} type="submit" disabled={busy}>
+        <Plus size={17} aria-hidden="true" /> {busy ? "Creando…" : "Crear categoría"}
+      </button>
+      {result && ("error" in result ? (
+        <p className={styles.error} role="alert">{result.error}</p>
+      ) : (
+        <p className={styles.saved} role="status"><CircleCheck size={17} aria-hidden="true" /> Se creó «{result.created}».</p>
+      ))}
+    </form>
+  );
+}
+
+export function ProductForm({ product, cover, categories, allowCustomCategory }: {
+  product?: CatalogRow;
+  cover?: string;
+  categories: string[];
+  allowCustomCategory: boolean;
+}) {
   const [result, action, busy] = useActionState(saveProduct.bind(null, product?.id ?? null), null);
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -38,8 +68,17 @@ export function ProductForm({ product, cover, categories }: { product?: CatalogR
     <form className={styles.form} action={action} onSubmit={submit}>
       <div className={styles.formRow}>
         <label>Nombre<input name="name" maxLength={120} defaultValue={product?.name} required /></label>
-        <label>Categoría<input name="category" list="admin-categories" maxLength={60} defaultValue={product?.category} required /></label>
-        <datalist id="admin-categories">{categories.map((category) => <option key={category} value={category} />)}</datalist>
+        <label>Categoría
+          {allowCustomCategory ? (
+            <input name="category" list="admin-categories" maxLength={60} defaultValue={product?.category} required />
+          ) : (
+            <select name="category" defaultValue={product?.category ?? ""} required>
+              <option value="" disabled>Selecciona una categoría</option>
+              {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+            </select>
+          )}
+        </label>
+        {allowCustomCategory && <datalist id="admin-categories">{categories.map((category) => <option key={category} value={category} />)}</datalist>}
       </div>
       <div className={styles.formRow}>
         <label>Precio (S/)

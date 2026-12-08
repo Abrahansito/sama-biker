@@ -3,6 +3,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
+import { adminSessionCookie, isAdminSessionConfigured, readAdminSession } from "@/lib/admin-session";
 import { catalogSessionCookies, getSupabaseConfig } from "./config";
 import type { Database } from "./database";
 
@@ -29,13 +30,20 @@ export async function createAuthClient() {
 }
 
 export async function getCatalogAccess() {
+  await connection();
+  if (!getSupabaseConfig()) return { status: "unconfigured" } as const;
+  if (!isAdminSessionConfigured()) return { status: "session-unconfigured" } as const;
+
+  const session = readAdminSession((await cookies()).get(adminSessionCookie)?.value);
+  if (!session) return { status: "signed-out" } as const;
+
   const client = await createAuthClient();
   if (!client) return { status: "unconfigured" } as const;
   const { data: { user } } = await client.auth.getUser();
-  if (!user) return { status: "signed-out" } as const;
+  if (!user || user.id !== session.userId) return { status: "signed-out" } as const;
 
   const { data, error } = await client.rpc("is_catalog_admin");
   if (error) return { status: "unavailable" } as const;
   if (!data) return { status: "forbidden" } as const;
-  return { status: "admin", client, email: user.email } as const;
+  return { status: "admin", client, email: user.email, ...session, checkedAt: Date.now() } as const;
 }

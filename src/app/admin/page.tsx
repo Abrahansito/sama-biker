@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowLeft, CircleCheck, ExternalLink, EyeOff, LogOut, Package, Plus, Star, Store } from "lucide-react";
+import { ArrowLeft, CircleCheck, ExternalLink, EyeOff, LogOut, Package, Plus, Star, Store, Tag, Tags } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
@@ -8,17 +8,18 @@ import { productPath } from "@/lib/store";
 import { getCatalogAccess } from "@/lib/supabase/auth";
 import type { CatalogRow } from "@/lib/supabase/database";
 import { signOut } from "./actions";
-import { LoginForm, ProductForm } from "./forms";
+import { CategoryForm, LoginForm, ProductForm } from "./forms";
 import { Inventory } from "./inventory";
+import { SessionTimeout } from "./session-timeout";
 import styles from "./admin.module.css";
 
 export const metadata: Metadata = { title: "Administración", robots: { index: false, follow: false } };
 
-function Brand() {
+function Brand({ guest = false }: { guest?: boolean }) {
   return (
     <Link href="/admin" className={styles.brand}>
-      <Image src="/imagen/Bikerr.png" alt="" width={52} height={30} />
-      <span><strong>SAMA BIKERS</strong><small>Administración</small></span>
+      <Image src="/imagen/Bikerr.png" alt="" width={guest ? 100 : 52} height={guest ? 58 : 30} />
+      <span><strong>SAMA BIKERS</strong>{!guest && <small>Administración</small>}</span>
     </Link>
   );
 }
@@ -33,39 +34,82 @@ function SignOutButton() {
 
 function Guest({ children }: { children: ReactNode }) {
   return (
-    <main className={styles.admin}>
+    <div className={`${styles.admin} ${styles.guest}`}>
       <header className={styles.guestHeader}>
-        <Brand />
+        <Brand guest />
         <Link className={styles.storeLink} href="/"><ArrowLeft size={17} aria-hidden="true" /> Volver a la tienda</Link>
       </header>
-      <div className={styles.guestBody}><section className={styles.signIn} aria-labelledby="signin-title">{children}</section></div>
-    </main>
+      <main className={styles.guestBody}><section className={styles.signIn} aria-labelledby="signin-title">{children}</section></main>
+    </div>
   );
 }
 
-function Dashboard({ email, children }: { email?: string; children: ReactNode }) {
+function Dashboard({ email, session, children, showingCategories = false }: {
+  email?: string;
+  session: { expiresAt: number; checkedAt: number };
+  children: ReactNode;
+  showingCategories?: boolean;
+}) {
   const initials = email?.split("@")[0].slice(0, 2).toUpperCase() || "SB";
   return (
-    <div className={`${styles.admin} ${styles.shell}`} data-admin-shell>
-      <aside className={styles.sidebar}>
-        <Brand />
-        <nav aria-label="Administración del catálogo" className={styles.sidebarNav}>
-          <p className={styles.navLabel}>Gestión</p>
-          <Link className={styles.activeNav} href="/admin" aria-current="page"><Package size={19} aria-hidden="true" /> Productos</Link>
-          <Link className={styles.storeNav} href="/" target="_blank" rel="noopener noreferrer"><Store size={19} aria-hidden="true" /> Ver tienda <ExternalLink size={14} aria-hidden="true" /></Link>
-        </nav>
-      </aside>
-      <div className={styles.dashboard}>
-        <header className={styles.topbar}>
-          <div className={styles.breadcrumb}><Package size={16} aria-hidden="true" /> Catálogo</div>
-          <div className={styles.account}>
-            <div className={styles.avatar} aria-hidden="true">{initials}</div>
-            <div className={styles.accountDetails}><strong>Administrador</strong>{email && <span>{email}</span>}</div>
-            <SignOutButton />
-          </div>
-        </header>
-        <main id="contenido-admin" className={styles.content}>{children}</main>
+    <SessionTimeout remainingMs={session.expiresAt - session.checkedAt}>
+      <div className={`${styles.admin} ${styles.shell}`} data-admin-shell>
+        <aside className={styles.sidebar}>
+          <Brand />
+          <nav aria-label="Administración del catálogo" className={styles.sidebarNav}>
+            <p className={styles.navLabel}>Gestión</p>
+            <Link className={!showingCategories ? styles.activeNav : undefined} href="/admin" aria-current={!showingCategories ? "page" : undefined}>
+              <Package size={19} aria-hidden="true" /> Productos
+            </Link>
+            <Link className={showingCategories ? styles.activeNav : undefined} href="/admin?categorias=1" aria-current={showingCategories ? "page" : undefined}>
+              <Tags size={19} aria-hidden="true" /> Categorías
+            </Link>
+            <Link className={styles.storeNav} href="/" target="_blank" rel="noopener noreferrer"><Store size={19} aria-hidden="true" /> Ver tienda <ExternalLink size={14} aria-hidden="true" /></Link>
+          </nav>
+        </aside>
+        <div className={styles.dashboard}>
+          <header className={styles.topbar}>
+            <div className={styles.breadcrumb}>
+              {showingCategories ? <><Tags size={16} aria-hidden="true" /> Categorías</> : <><Package size={16} aria-hidden="true" /> Catálogo</>}
+            </div>
+            <div className={styles.account}>
+              <div className={styles.avatar} aria-hidden="true">{initials}</div>
+              <div className={styles.accountDetails}><strong>Administrador</strong>{email && <span>{email}</span>}</div>
+              <SignOutButton />
+            </div>
+          </header>
+          <main id="contenido-admin" className={styles.content}>{children}</main>
+        </div>
       </div>
+    </SessionTimeout>
+  );
+}
+
+function Categories({ names, missingMigration }: { names?: string[]; missingMigration: boolean }) {
+  return (
+    <div className={styles.editor}>
+      <div className={styles.pageHeader}><h1>Categorías</h1></div>
+      {names ? (
+        <>
+          <section className={styles.editorBody} aria-labelledby="new-category-title">
+            <h2 id="new-category-title">Nueva categoría</h2>
+            <CategoryForm />
+          </section>
+          <section className={`${styles.inventory} ${styles.categoryList}`} aria-labelledby="category-list-title">
+            <div className={styles.inventoryHeading}>
+              <h2 id="category-list-title">Categorías registradas</h2>
+              <span className={styles.muted}>{names.length}</span>
+            </div>
+            {names.length ? (
+              <ul>{names.map((name) => <li key={name}><Tag size={16} aria-hidden="true" /> {name}</li>)}</ul>
+            ) : <p className={styles.categoryEmpty}>Aún no hay categorías.</p>}
+          </section>
+        </>
+      ) : (
+        <p className={styles.error} role="alert">
+          {missingMigration ? "Aplica la migración de categorías en Supabase para activar esta sección." : "No se pudieron cargar las categorías."}
+        </p>
+      )}
     </div>
   );
 }
@@ -94,10 +138,13 @@ function CatalogStats({ products }: { products: CatalogRow[] }) {
 async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchParams">) {
   const access = await getCatalogAccess();
   if (access.status !== "admin") {
+    const expired = access.status === "signed-out" && (await searchParams).sesion === "vencida";
     return (
       <Guest>
         <h1 id="signin-title">Administración</h1>
         {access.status === "unconfigured" && <p>Supabase aún no está conectado.</p>}
+        {access.status === "session-unconfigured" && <p>Falta configurar la clave de sesión del panel.</p>}
+        {expired && <p role="status">Tu sesión se cerró por inactividad. Vuelve a iniciar sesión.</p>}
         {access.status === "signed-out" && <LoginForm />}
         {access.status === "forbidden" && <><p>Esta cuenta no tiene acceso al catálogo.</p><SignOutButton /></>}
         {access.status === "unavailable" && <><p>No se pudieron comprobar los permisos.</p><SignOutButton /></>}
@@ -105,16 +152,26 @@ async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchP
     );
   }
 
-  const { editar, guardado, nuevo } = await searchParams;
-  const { data, error } = await access.client.from("catalog_products").select("*").order("sort_order").order("id");
-  if (error) return <Dashboard email={access.email}><h1>Productos</h1><p role="alert">No se pudo cargar el catálogo.</p></Dashboard>;
+  const { categorias, editar, guardado, nuevo } = await searchParams;
+  const showingCategories = categorias === "1";
+  const editing = Boolean(editar) || nuevo === "1";
+  const [categoryResult, productResult] = await Promise.all([
+    showingCategories || editing ? access.client.from("catalog_categories").select("name") : null,
+    showingCategories ? null : access.client.from("catalog_products").select("*").order("sort_order").order("id"),
+  ]);
+  const categories = categoryResult?.data?.map(({ name }) => name).sort((a, b) => a.localeCompare(b, "es"));
+  const missingMigration = categoryResult?.error?.code === "PGRST205" || categoryResult?.error?.code === "42P01";
+  if (showingCategories) return <Dashboard email={access.email} session={access} showingCategories><Categories names={categories} missingMigration={missingMigration} /></Dashboard>;
+
+  if (!productResult) return null;
+  const { data, error } = productResult;
+  if (error) return <Dashboard email={access.email} session={access}><h1>Productos</h1><p role="alert">No se pudo cargar el catálogo.</p></Dashboard>;
 
   const product = data.find(({ id }) => id === editar);
-  const categories = [...new Set(data.map(({ category }) => category))].sort((a, b) => a.localeCompare(b, "es"));
 
   return (
-    <Dashboard email={access.email}>
-      {editar || nuevo === "1" ? (
+    <Dashboard email={access.email} session={access}>
+      {editing ? (
         <section className={styles.editor} id="editor-producto" aria-labelledby="product-editor-title">
           <Link className={styles.backLink} href="/admin"><ArrowLeft size={16} aria-hidden="true" /> Volver a productos</Link>
           <div className={styles.pageHeader}>
@@ -126,10 +183,16 @@ async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchP
             )}
           </div>
           {guardado === "1" && product && <p className={styles.saved} role="status"><CircleCheck size={17} aria-hidden="true" /> Producto guardado.</p>}
-          {editar && !product ? <p className={styles.error} role="alert">No se encontró el producto.</p> : (
+          {editar && !product ? <p className={styles.error} role="alert">No se encontró el producto.</p> : categoryResult?.error && !missingMigration ? (
+            <p className={styles.error} role="alert">No se pudieron cargar las categorías.</p>
+          ) : (
             <div className={styles.editorBody}>
-              <ProductForm key={product ? `${product.id}:${product.images[0]}` : "new"} product={product} categories={categories}
-                cover={product && catalogImageUrl(product.images[0])} />
+              {categories?.length === 0 && (
+                <Link className={styles.secondary} href="/admin?categorias=1"><Plus size={16} aria-hidden="true" /> Crear categoría</Link>
+              )}
+              <ProductForm key={product ? `${product.id}:${product.images[0]}` : "new"} product={product}
+                categories={categories ?? [...new Set(data.map(({ category }) => category))].sort((a, b) => a.localeCompare(b, "es"))}
+                allowCustomCategory={missingMigration} cover={product && catalogImageUrl(product.images[0])} />
             </div>
           )}
         </section>

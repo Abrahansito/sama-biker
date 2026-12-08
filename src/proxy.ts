@@ -1,12 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { adminSessionCookie, adminSessionOptions, readAdminSession, supabaseSessionCookiePattern } from "@/lib/admin-session";
 import { isPublishedProduct } from "@/lib/catalog-repository";
 import { catalogSessionCookies, getSupabaseConfig } from "@/lib/supabase/config";
 
 async function refreshAdminSession(request: NextRequest) {
   let response = NextResponse.next({ request });
   const settings = getSupabaseConfig();
-  if (settings && request.cookies.getAll().some(({ name }) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name))) {
+  const authCookies = request.cookies.getAll().filter(({ name }) => supabaseSessionCookiePattern.test(name));
+  const ticket = request.cookies.get(adminSessionCookie)?.value;
+  if (settings && authCookies.length && readAdminSession(ticket)) {
     const client = createServerClient(settings.url, settings.key, {
       cookieOptions: catalogSessionCookies,
       cookies: {
@@ -20,6 +23,14 @@ async function refreshAdminSession(request: NextRequest) {
       },
     });
     await client.auth.getClaims();
+  } else if (request.method === "GET" && (authCookies.length || ticket)) {
+    for (const { name } of authCookies) request.cookies.delete(name);
+    request.cookies.delete(adminSessionCookie);
+    response = NextResponse.next({ request });
+    for (const { name } of authCookies) {
+      response.cookies.delete({ name, ...catalogSessionCookies, path: "/" });
+    }
+    response.cookies.delete({ ...adminSessionOptions, name: adminSessionCookie, maxAge: 0 });
   }
   if (!response.headers.has("Cache-Control")) response.headers.set("Cache-Control", "private, no-store");
   return response;

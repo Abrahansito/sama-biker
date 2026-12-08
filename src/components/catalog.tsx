@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
+import { animate } from "motion/mini";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/data/products";
@@ -26,13 +27,17 @@ export function Catalog({ products, origin, groupLabel }: { products: Product[];
   useEffect(() => {
     if (previousResultIds.current === resultIds) return;
     previousResultIds.current = resultIds;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const content = resultsContent.current;
+    if (preference.matches || !content?.animate) return;
 
-    const animation = resultsContent.current?.animate(
-      [{ opacity: 0.82, transform: "translateY(4px)" }, { opacity: 1, transform: "translateY(0)" }],
-      { duration: 180, easing: "ease-out" },
-    );
-    return () => animation?.cancel();
+    const animation = animate(content, { opacity: [0.88, 1] }, { duration: 0.18, ease: "easeOut" });
+    const onPreferenceChange = (event: MediaQueryListEvent) => { if (event.matches) animation.cancel(); };
+    preference.addEventListener("change", onPreferenceChange);
+    return () => {
+      preference.removeEventListener("change", onPreferenceChange);
+      animation.cancel();
+    };
   }, [resultIds]);
 
   function reset() {
@@ -42,7 +47,7 @@ export function Catalog({ products, origin, groupLabel }: { products: Product[];
 
   return (
     <div className="catalog-layout">
-      <aside className="catalog-aside" aria-label="Filtros de catálogo">
+      <aside className="catalog-aside" data-reveal-controls aria-label="Filtros de catálogo">
         <button type="button" className="button button--outline filter-toggle" aria-controls="filters"
           aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
           <SlidersHorizontal size={18} aria-hidden="true" /> {filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
@@ -79,11 +84,11 @@ export function Catalog({ products, origin, groupLabel }: { products: Product[];
         <p className="result-count" role="status">{results.length} {results.length === 1 ? "producto" : "productos"}</p>
         <div className="catalog-results-content" ref={resultsContent}>
           {results.length ? (
-            <div className="product-grid catalog-grid">
+            <div className="product-grid catalog-grid" data-reveal-list>
               {results.map((product) => <ProductCard key={product.id} product={product} origin={origin} />)}
             </div>
           ) : (
-            <div className="empty-state">
+            <div className="empty-state" data-reveal-item>
               <Search size={30} aria-hidden="true" />
               <h2>No encontramos productos</h2>
               {groupLabel ? (

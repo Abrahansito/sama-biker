@@ -473,10 +473,6 @@
   .hero[data-entrance="playing"] .scrollLink { animation: copy-in 500ms var(--ease-out) 1610ms both; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .home [data-reveal-pending]:not(:focus-within) { opacity: 0; }
-}
-
 @keyframes entrance-fallback {
   from { visibility: hidden; }
   to { visibility: visible; }

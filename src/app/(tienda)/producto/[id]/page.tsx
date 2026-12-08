@@ -4,10 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ProductGallery } from "@/components/product-gallery";
-import { ProductWhatsApp } from "@/components/product-whatsapp";
+import { ProductAvailability, ProductPrice } from "@/components/product-pricing";
+import { ProductInquiry } from "@/components/product-whatsapp";
 import { getPublishedProduct, listPublishedProducts } from "@/lib/catalog-repository";
 import { siteUrl } from "@/lib/site-url";
-import { formatPrice, productPath } from "@/lib/store";
+import { productPath } from "@/lib/store";
 
 export async function generateStaticParams() {
   const products = await listPublishedProducts();
@@ -69,7 +70,11 @@ async function ProductDetails({ params }: Pick<PageProps<"/producto/[id]">, "par
         <section className="detail-copy" aria-labelledby="product-title">
           <p className="eyebrow">{product.category}</p>
           <h1 id="product-title">{product.name}</h1>
-          <p className="detail-price">{formatPrice(product.price)}</p>
+          <div className="detail-sale">
+            <ProductPrice product={product} />
+            <ProductAvailability stock={product.stock} />
+          </div>
+          <ProductInquiry key={product.id} product={product} origin={siteUrl} />
           {product.description && <div className="detail-description"><h2>Descripción</h2><p>{product.description}</p></div>}
           {product.features?.length ? (
             <div className="detail-features">
@@ -77,7 +82,6 @@ async function ProductDetails({ params }: Pick<PageProps<"/producto/[id]">, "par
               <ul>{product.features.map((feature) => <li key={feature}><CheckCircle2 size={17} aria-hidden="true" />{feature}</li>)}</ul>
             </div>
           ) : null}
-          <ProductWhatsApp product={product} origin={siteUrl} />
         </section>
       </div>
     </>

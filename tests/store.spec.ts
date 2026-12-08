@@ -4,6 +4,30 @@ async function expectNoOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 }
 
+test("la pestaña muestra la marca samabiker y un solo favicon", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle("samabiker");
+  const icon = page.locator('head link[rel="icon"]');
+  await expect(icon).toHaveCount(1);
+  await expect(icon).toHaveAttribute("href", /^\/favicon\.ico(?:\?|$)/);
+  const iconUrl = (await icon.getAttribute("href"))!;
+  const response = await page.request.get(iconUrl);
+  expect(response.ok()).toBe(true);
+  expect(response.headers()["content-type"]).toMatch(/^image\//);
+  const size = await page.evaluate(async (url) => {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  }, iconUrl);
+  expect(size[0]).toBeGreaterThanOrEqual(16);
+  expect(size[0]).toBe(size[1]);
+
+  await page.goto("/catalogo");
+  await expect(page).toHaveTitle("Catálogo | samabiker");
+  await expect(icon).toHaveCount(1);
+});
+
 test("el panel tiene estilo propio y protege la edición sin una sesión de administrador", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/admin?nuevo=1");

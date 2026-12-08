@@ -1,13 +1,13 @@
 import { ShieldCheck, Truck, Wrench } from "lucide-react";
 import Link from "next/link";
 import { ProductCard } from "@/components/product-card";
+import { RevealSection } from "@/components/reveal-section";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { listPublishedProducts } from "@/lib/catalog-repository";
 import { siteUrl } from "@/lib/site-url";
 import { whatsappLink } from "@/lib/store";
 import { HomeCategories, HomeVideos } from "./home-discovery";
 import { HomeHero } from "./home-hero";
-import { HomeRevealSection } from "./home-reveal";
 import styles from "./home.module.css";
 
 const benefits = [
@@ -35,7 +35,7 @@ export default async function Home() {
       <HomeCategories products={products} />
 
       {hasFeatured && (
-        <HomeRevealSection className={styles.featured} id="destacados" aria-labelledby="featured-title">
+        <RevealSection className={styles.featured} id="destacados" aria-labelledby="featured-title">
           <div className="shell">
             <div className={styles.sectionHeading} data-reveal-heading>
               <h2 id="featured-title" className={`display ${styles.sectionTitle}`}>Productos <span>destacados</span></h2>
@@ -45,12 +45,12 @@ export default async function Home() {
               {featured.map((product) => <ProductCard key={product.id} product={product} origin={siteUrl} />)}
             </div>
           </div>
-        </HomeRevealSection>
+        </RevealSection>
       )}
 
       <HomeVideos />
 
-      <HomeRevealSection className={styles.special} aria-labelledby="special-title">
+      <RevealSection className={styles.special} aria-labelledby="special-title">
         <div className={`shell ${styles.specialInner}`}>
           <div data-reveal-heading>
             <h2 id="special-title" className={`display ${styles.sectionTitle}`}>¿Buscas un repuesto <span>especial?</span></h2>
@@ -61,7 +61,7 @@ export default async function Home() {
             <WhatsAppIcon size={19} /> Cotizar pedido especial
           </a>
         </div>
-      </HomeRevealSection>
+      </RevealSection>
     </div>
   );
 }

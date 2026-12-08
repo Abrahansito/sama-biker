@@ -5,6 +5,10 @@ export type CatalogRow = {
   name: string;
   category: string;
   price_cents: number;
+  regular_price_cents: number | null;
+  stock_quantity: number | null;
+  sizes: string[];
+  colors: string[];
   badge: NonNullable<Product["badge"]> | null;
   description: string;
   features: string[];

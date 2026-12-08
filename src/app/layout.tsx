@@ -22,9 +22,8 @@ const display = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl ?? "http://localhost:3000"),
-  title: { default: "SAMA BIKERS | Repuestos y accesorios para moto", template: "%s | SAMA BIKERS" },
+  title: { default: "samabiker", template: "%s | samabiker" },
   description: "Explora el catálogo de repuestos y accesorios para moto de Sama Bikers en Chiclayo. Consulta atención y disponibilidad por WhatsApp.",
-  icons: { icon: "/imagen/Bikerr.png" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -7,6 +7,10 @@ async function expectNoOverflow(page: Page) {
 test("la pestaña muestra la marca samabiker y un solo favicon", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle("samabiker");
+  const brand = page.getByRole("link", { name: "Sama Biker, inicio", exact: true });
+  await expect(brand.getByRole("img", { name: "Sama Biker", exact: true })).toHaveAttribute("src", /sama-biker\.webp/);
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "SAMA BIKER", exact: true })).toBeVisible();
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Sama Biker en Salas/);
   const icon = page.locator('head link[rel="icon"]');
   await expect(icon).toHaveCount(1);
   await expect(icon).toHaveAttribute("href", /^\/favicon\.ico(?:\?|$)/);
@@ -38,6 +42,7 @@ test("el panel tiene estilo propio y protege la edición sin una sesión de admi
   const returnLink = page.getByRole("link", { name: "Volver a la tienda" });
 
   await expect(title).toBeVisible();
+  await expect(page.getByRole("link", { name: "SAMA BIKER", exact: true })).toBeVisible();
   await expect(title).toHaveCSS("font-style", "italic");
   await expect(page.getByRole("main")).toHaveCSS("color-scheme", "dark");
   await expect(page.locator(".site-header, .site-footer")).toHaveCount(0);
@@ -92,7 +97,7 @@ test("los accesos al chat muestran el icono en todas las vistas", async ({ page 
   }
 });
 
-test("Contacto y el pie de página enlazan a Salas y a las redes de Sama Bikers", async ({ page }, testInfo) => {
+test("Contacto y el pie de página enlazan a Salas y a las redes de Sama Biker", async ({ page }, testInfo) => {
   await page.route("https://www.google.com/maps**", (route) => route.fulfill({ body: "Mapa de Salas" }));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/contacto");
@@ -179,7 +184,7 @@ test("la portada carga el encuadre móvil y muestra la moto antes del título", 
   await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await expectNoOverflow(page);
 
-  await expect(page.locator("html")).toHaveAttribute("data-hero-steps", "moto,SAMA,BIKERS");
+  await expect(page.locator("html")).toHaveAttribute("data-hero-steps", "moto,SAMA,BIKER");
   await expect(hero.getByRole("button", { name: "Repetir entrada" })).toHaveCount(0);
   const jump = hero.getByRole("link", { name: "Ver productos destacados" });
   await expect(jump).toBeVisible();
@@ -252,7 +257,7 @@ test("la misma frase acompaña al título en escritorio y móvil", async ({ page
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const hero = page.locator('section[aria-labelledby="hero-title"]');
-  const title = hero.getByRole("heading", { name: "SAMA BIKERS" });
+  const title = hero.getByRole("heading", { name: "SAMA BIKER", exact: true });
   const word = title.locator(":scope > span").last();
   const copy = hero.getByText("Equipa tu moto y rueda con confianza en cada kilómetro.", { exact: true });
   const image = hero.locator("picture img");
@@ -338,7 +343,7 @@ test("navbar coherente en Inicio, Catálogo, Producto y Contacto", async ({ page
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
     const header = page.getByRole("banner");
-    const logo = header.getByRole("link", { name: "Sama Bikers, inicio" });
+    const logo = header.getByRole("link", { name: "Sama Biker, inicio", exact: true });
     const desktopNav = header.getByRole("navigation", { name: "Navegación principal" });
     const control = viewport.width > 760
       ? header.getByRole("link", { name: "Cotizar por WhatsApp", exact: true })
@@ -450,14 +455,14 @@ test("la portada sigue disponible si la foto no carga", async ({ page }) => {
   await page.goto("/");
   const hero = page.locator('section[aria-labelledby="hero-title"]');
   await expect(hero.locator("[data-hero-bike] svg")).toHaveCount(0);
-  await expect(hero.getByRole("heading", { name: "SAMA BIKERS" })).toBeVisible();
+  await expect(hero.getByRole("heading", { name: "SAMA BIKER", exact: true })).toBeVisible();
   await expect(hero.getByRole("link", { name: "Ver catálogo", exact: true })).toBeVisible();
   await expect(hero.getByRole("link", { name: "Ver productos destacados" })).toBeVisible();
 });
 
 test("inicio, catálogo y consulta de un producto", async ({ page, baseURL }, testInfo) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("SAMA BIKERS");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("SAMA BIKER");
   const header = page.getByRole("banner");
   await expect(header.getByRole("navigation", { name: "Navegación principal" })).toBeVisible();
   await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
@@ -465,6 +470,7 @@ test("inicio, catálogo y consulta de un producto", async ({ page, baseURL }, te
   const quote = page.getByRole("main").getByRole("link", { name: "Cotizar por WhatsApp", exact: true });
   const quoteUrl = new URL((await quote.getAttribute("href"))!);
   expect(quoteUrl.origin + quoteUrl.pathname).toBe("https://wa.me/51950051321");
+  expect(quoteUrl.searchParams.get("text")).toContain("Hola, SAMA BIKER.");
   expect(quoteUrl.searchParams.get("text")).toContain("cotizar un repuesto");
   await expect(header.getByRole("link", { name: "Cotizar por WhatsApp", exact: true })).toHaveAttribute("href", quoteUrl.href);
   await expectNoOverflow(page);
@@ -492,6 +498,7 @@ test("inicio, catálogo y consulta de un producto", async ({ page, baseURL }, te
   expect(url.origin).toBe("https://wa.me");
   expect(url.pathname).toBe("/51950051321");
   const message = url.searchParams.get("text");
+  expect(message).toContain("Hola, SAMA BIKER.");
   expect(message).toContain(name);
   expect(message).toMatch(/S\/\s*35[.,]00/);
   expect(message).toContain(new URL("/producto/faro-neblinero", process.env.SITE_URL || baseURL).href);
@@ -509,6 +516,7 @@ test("inicio, catálogo y consulta de un producto", async ({ page, baseURL }, te
   const displayed = new URL(await productImage.evaluate((img: HTMLImageElement) => img.currentSrc));
   const original = displayed.pathname === "/_next/image" ? displayed.searchParams.get("url")! : displayed.href;
   const metaImage = page.locator('meta[property="og:image"]');
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", `${name} | SAMA BIKER`);
   await expect(metaImage).toHaveAttribute("content", /^https?:\/\//);
   const shared = new URL((await metaImage.getAttribute("content"))!);
   expect(shared.href).toBe(new URL(original, shared.origin).href);
@@ -578,6 +586,7 @@ test("menú móvil, ficha y formulario de contacto", async ({ page }, testInfo) 
   await page.getByRole("button", { name: "Abrir chat por WhatsApp" }).click();
   const href = await page.getByRole("link", { name: "Volver a abrir el chat" }).getAttribute("href");
   const message = new URL(href!).searchParams.get("text");
+  expect(message).toContain("Hola, SAMA BIKER. Soy Ana Pérez.");
   expect(message).toContain("Ana Pérez");
   expect(message).toContain("999 111 222");
   expect(message).toContain("Busco un repuesto para mi moto.");

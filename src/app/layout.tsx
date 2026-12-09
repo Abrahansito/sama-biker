@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { siteUrl } from "@/lib/site-url";
-import { storeLocation } from "@/lib/store";
+import { storeBrand, storeLocation } from "@/lib/store";
 import "./globals.css";
 
 const inter = localFont({
@@ -24,7 +24,7 @@ const display = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl ?? "http://localhost:3000"),
   title: { default: "samabiker", template: "%s | samabiker" },
-  description: `Explora el catálogo de repuestos y accesorios para moto de Sama Bikers en ${storeLocation.label}. Consulta atención y disponibilidad por WhatsApp.`,
+  description: `Explora el catálogo de repuestos y accesorios para moto de ${storeBrand.name} en ${storeLocation.label}. Consulta atención y disponibilidad por WhatsApp.`,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

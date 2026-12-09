@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { whatsappLink } from "@/lib/store";
+import { storeBrand, whatsappLink } from "@/lib/store";
 import { WhatsAppIcon } from "./whatsapp-icon";
 
 export function ContactForm() {
@@ -15,7 +15,7 @@ export function ContactForm() {
     const message = String(data.get("message") ?? "").trim();
     if (!name || !message) return;
 
-    const link = whatsappLink([`Hola, SAMA BIKERS. Soy ${name}.`, message, ...(phone ? [`Mi celular: ${phone}`] : [])].join("\n"));
+    const link = whatsappLink([`Hola, ${storeBrand.wordmark}. Soy ${name}.`, message, ...(phone ? [`Mi celular: ${phone}`] : [])].join("\n"));
     setSubmittedLink(link);
     window.open(link, "_blank", "noopener,noreferrer");
   }

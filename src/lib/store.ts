@@ -1,5 +1,15 @@
 import type { Product } from "@/data/products";
 
+const brandName = "Sama Biker";
+const brandWordmark = brandName.toUpperCase();
+
+export const storeBrand = {
+  name: brandName,
+  wordmark: brandWordmark,
+  words: brandWordmark.split(" "),
+  logo: "/imagen/sama-biker.webp",
+} as const;
+
 export const navigation = [
   { href: "/", label: "Inicio" },
   { href: "/catalogo", label: "Catálogo" },
@@ -24,7 +34,8 @@ export function whatsappLink(message: string) {
   return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 }
 
-export const generalQuoteUrl = whatsappLink("Hola, SAMA BIKERS. Quisiera cotizar un repuesto para mi moto.");
+export const generalQuoteUrl = whatsappLink(`Hola, ${storeBrand.wordmark}. Quisiera cotizar un repuesto para mi moto.`);
+export const contactQuoteUrl = whatsappLink(`Hola, ${storeBrand.wordmark}. Quisiera hacer una consulta.`);
 
 export function productPath(id: string) {
   return `/producto/${encodeURIComponent(id)}`;
@@ -40,7 +51,7 @@ export type ProductSelection = { size?: string; color?: string };
 
 export function productMessage(product: Pick<Product, "id" | "name" | "price" | "stock">, origin: string, selection?: ProductSelection) {
   return [
-    "Hola, SAMA BIKERS. Me interesa este producto:",
+    `Hola, ${storeBrand.wordmark}. Me interesa este producto:`,
     `Producto: ${product.name}`,
     `Referencia: ${product.id}`,
     `Precio publicado: ${formatPrice(product.price)}`,

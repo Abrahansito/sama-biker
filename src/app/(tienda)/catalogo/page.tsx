@@ -5,10 +5,11 @@ import { RevealSection } from "@/components/reveal-section";
 import { catalogGroup, groupForProduct } from "@/lib/catalog-groups";
 import { listPublishedProducts } from "@/lib/catalog-repository";
 import { siteUrl } from "@/lib/site-url";
+import { storeBrand } from "@/lib/store";
 
 export const metadata: Metadata = {
   title: "Catálogo",
-  description: "Encuentra repuestos y accesorios para moto en el catálogo de Sama Bikers.",
+  description: `Encuentra repuestos y accesorios para moto en el catálogo de ${storeBrand.name}.`,
 };
 
 async function CatalogResults({ searchParams }: Pick<PageProps<"/catalogo">, "searchParams">) {

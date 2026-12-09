@@ -1,7 +1,7 @@
 import { MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { navigation, storeLocation, whatsappDisplay, whatsappLink } from "@/lib/store";
+import { contactQuoteUrl, navigation, storeBrand, storeLocation, whatsappDisplay } from "@/lib/store";
 import { SocialLinks } from "./social-links";
 import { WhatsAppIcon } from "./whatsapp-icon";
 
@@ -12,8 +12,8 @@ export function Footer() {
         <div className="footer-grid">
           <div>
             <Link href="/" className="footer-brand">
-              <Image src="/imagen/Bikerr.png" alt="" width={82} height={48} />
-              <span className="display">SAMA <span className="accent">BIKERS</span></span>
+              <Image src={storeBrand.logo} alt="" width={82} height={48} />
+              <span className="display">{storeBrand.words[0]} <span className="accent">{storeBrand.words[1]}</span></span>
             </Link>
             <p>Repuestos y accesorios para equipar tu moto.</p>
           </div>
@@ -25,7 +25,7 @@ export function Footer() {
             <h2>Contacto</h2>
             <ul>
               <li>
-                <a className="inline-link" href={whatsappLink("Hola, SAMA BIKERS. Quisiera hacer una consulta.")}
+                <a className="inline-link" href={contactQuoteUrl}
                   aria-label={`WhatsApp: ${whatsappDisplay}`} target="_blank" rel="noopener noreferrer">
                   <WhatsAppIcon size={18} /> {whatsappDisplay}
                 </a>
@@ -43,7 +43,7 @@ export function Footer() {
             <SocialLinks />
           </nav>
         </div>
-        <div className="footer-bottom">© SAMA BIKERS. Todos los derechos reservados.</div>
+        <div className="footer-bottom">© {storeBrand.wordmark}. Todos los derechos reservados.</div>
       </div>
     </footer>
   );

@@ -14,7 +14,7 @@ test("las familias reconocen categorías actuales y fichas antiguas", () => {
 test("las nuevas secciones se ven en escritorio y celular y mantienen sus enlaces", async ({ page }, testInfo) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const categories = page.getByRole("region", { name: "Categorías", exact: true });
-  const videos = page.getByRole("region", { name: "Sama Bikers en acción", exact: true });
+  const videos = page.getByRole("region", { name: "Sama Biker en acción", exact: true });
 
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });

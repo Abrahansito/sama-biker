@@ -8,7 +8,7 @@ import { ProductAvailability, ProductPrice } from "@/components/product-pricing"
 import { ProductInquiry } from "@/components/product-whatsapp";
 import { getPublishedProduct, listPublishedProducts } from "@/lib/catalog-repository";
 import { siteUrl } from "@/lib/site-url";
-import { productPath } from "@/lib/store";
+import { productPath, storeBrand } from "@/lib/store";
 
 export async function generateStaticParams() {
   const products = await listPublishedProducts();
@@ -21,14 +21,14 @@ export async function generateMetadata({ params }: PageProps<"/producto/[id]">):
   if (!product) notFound();
 
   const title = product.name;
-  const description = product.description ?? `Consulta disponibilidad de ${product.name} con Sama Bikers.`;
+  const description = product.description ?? `Consulta disponibilidad de ${product.name} con ${storeBrand.name}.`;
 
   return {
     title,
     description,
     ...(siteUrl && { alternates: { canonical: productPath(id) } }),
     openGraph: {
-      title: `${title} | SAMA BIKERS`,
+      title: `${title} | ${storeBrand.wordmark}`,
       description,
       ...(siteUrl && { url: productPath(id) }),
       images: [{ url: encodeURI(product.images[0]), alt: title }],

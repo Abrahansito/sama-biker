@@ -92,6 +92,73 @@ test("los accesos al chat muestran el icono en todas las vistas", async ({ page 
   }
 });
 
+test("Contacto y el pie de página enlazan a Salas y a las redes de Sama Bikers", async ({ page }, testInfo) => {
+  await page.route("https://www.google.com/maps**", (route) => route.fulfill({ body: "Mapa de Salas" }));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/contacto");
+
+  const map = page.getByTitle("Mapa de Salas, Lambayeque, Perú");
+  const embed = new URL((await map.getAttribute("src"))!);
+  expect(embed.origin).toBe("https://www.google.com");
+  expect(embed.searchParams.get("q")).toBe("Salas 14231, Lambayeque, Perú");
+  expect(embed.searchParams.get("output")).toBe("embed");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Salas, Lambayeque/);
+  await expect(page.getByText(/Chiclayo/)).toHaveCount(0);
+
+  const information = page.getByRole("region", { name: "Información", exact: true });
+  const methods = information.locator(".contact-method");
+  await expect(methods).toHaveText([/Ubicación/, /Chat de atención/, "Facebook", "TikTok"]);
+  await expect(information.getByRole("heading", { name: "Redes sociales" })).toHaveCount(0);
+
+  for (const width of [1440, 540, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const iconBoxes = await methods.locator(".service-icon").evaluateAll((icons) => icons.map((icon) => {
+      const { x, width, height } = icon.getBoundingClientRect();
+      return { x, width, height, textX: icon.nextElementSibling!.getBoundingClientRect().x };
+    }));
+    expect(iconBoxes).toHaveLength(4);
+    expect(iconBoxes).toEqual(Array(4).fill(iconBoxes[0]));
+    for (const area of [page.getByRole("main"), page.getByRole("contentinfo")]) {
+      const directions = area.getByRole("link", { name: "Salas, Lambayeque, Perú en Google Maps" });
+      await expect(directions).toBeVisible();
+      await expect(directions).toHaveAttribute("href", "https://maps.app.goo.gl/8HD3fH5qmUUsWT8BA");
+      await expect(directions.locator("svg")).toHaveCount(1);
+      for (const [name, href, icon] of [["Facebook", "https://www.facebook.com/Victorhuaman23", "facebook"], ["TikTok", "https://www.tiktok.com/@sama.biker", "tiktok"]]) {
+        const link = area.getByRole("link", { name, exact: true });
+        await expect(link).toBeVisible();
+        await expect(link).toHaveAttribute("href", href);
+        await expect(link).toHaveAttribute("target", "_blank");
+        await expect(link.locator("svg")).toHaveCount(1);
+        await expect(link.locator(`svg[data-icon="${icon}"]`)).toBeVisible();
+      }
+    }
+    await expectNoOverflow(page);
+    if (width !== 540) await page.screenshot({ path: testInfo.outputPath(`contacto-redes-${width}.png`), fullPage: true });
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const link of await information.getByRole("link").all()) {
+    const icon = link.locator(".service-icon");
+    await icon.hover();
+    await expect(icon).toHaveCSS("border-top-color", "rgb(250, 68, 73)");
+    await expect(link).toHaveCSS("text-decoration-line", "none");
+  }
+  await page.mouse.move(0, 0);
+  await information.getByRole("link", { name: "Facebook", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  const tiktok = information.getByRole("link", { name: "TikTok", exact: true });
+  await expect(tiktok).toBeFocused();
+  await expect(tiktok.locator(".service-icon")).toHaveCSS("border-top-color", "rgb(250, 68, 73)");
+  await expect(tiktok).toHaveCSS("outline-style", "solid");
+  await expect(tiktok).toHaveCSS("text-decoration-line", "none");
+
+  await page.goto("/");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Salas, Lambayeque/);
+  await expect(page.getByRole("contentinfo").getByRole("navigation", { name: "Redes sociales" })).toBeVisible();
+  const catalogLink = page.getByRole("link", { name: "Ver catálogo completo", exact: true });
+  await catalogLink.hover();
+  await expect(catalogLink).toHaveCSS("text-decoration-line", "none");
+});
+
 test("la portada carga el encuadre móvil y muestra la moto antes del título", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {

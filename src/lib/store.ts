@@ -9,6 +9,17 @@ export const navigation = [
 export const whatsappNumber = "51950051321";
 export const whatsappDisplay = "+51 950 051 321";
 
+export const storeLocation = {
+  label: "Salas, Lambayeque, Perú",
+  mapsUrl: "https://maps.app.goo.gl/8HD3fH5qmUUsWT8BA",
+  embedUrl: `https://www.google.com/maps?${new URLSearchParams({ q: "Salas 14231, Lambayeque, Perú", output: "embed" })}`,
+} as const;
+
+export const socialLinks = [
+  { label: "Facebook", href: "https://www.facebook.com/Victorhuaman23" },
+  { label: "TikTok", href: "https://www.tiktok.com/@sama.biker" },
+] as const;
+
 export function whatsappLink(message: string) {
   return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 }

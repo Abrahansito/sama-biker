@@ -5,24 +5,24 @@ import { RevealSection } from "@/components/reveal-section";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import type { Product } from "@/data/products";
 import { catalogGroupPath, catalogGroups, groupForProduct } from "@/lib/catalog-groups";
-import { whatsappLink } from "@/lib/store";
+import { storeBrand, whatsappLink } from "@/lib/store";
 import styles from "./home.module.css";
 
 const categoryDetails = {
   cobertores: {
     detail: "Para motos lineales y mototaxis",
     image: "/imagen/categoria-cobertores.webp",
-    message: "Hola, SAMA BIKERS. Quisiera consultar por un cobertor para mi moto lineal o mototaxi. ¿Qué medidas tienen disponibles?",
+    message: `Hola, ${storeBrand.wordmark}. Quisiera consultar por un cobertor para mi moto lineal o mototaxi. ¿Qué medidas tienen disponibles?`,
   },
   iluminacion: {
     detail: "Faros, exploradoras e intermitentes",
     image: "/imagen/Faro neblinero.jpg",
-    message: "Hola, SAMA BIKERS. Quisiera consultar por iluminación para mi moto.",
+    message: `Hola, ${storeBrand.wordmark}. Quisiera consultar por iluminación para mi moto.`,
   },
   accesorios: {
     detail: "Portacelulares, candados y más",
     image: "/imagen/Portacelular para moto.jpg",
-    message: "Hola, SAMA BIKERS. Quisiera consultar por accesorios para mi moto.",
+    message: `Hola, ${storeBrand.wordmark}. Quisiera consultar por accesorios para mi moto.`,
   },
 };
 
@@ -76,7 +76,7 @@ export function HomeVideos() {
     <RevealSection className={styles.videoSection} aria-labelledby="videos-title">
       <div className="shell">
         <div className={styles.sectionHeading} data-reveal-heading>
-          <h2 id="videos-title" className={`display ${styles.sectionTitle}`}>Sama Bikers <span>en acción</span></h2>
+          <h2 id="videos-title" className={`display ${styles.sectionTitle}`}>{storeBrand.name} <span>en acción</span></h2>
         </div>
         <ul className={styles.videoGrid} data-reveal-list>
           {videos.map(({ title, href, thumbnail }) => (
@@ -85,7 +85,7 @@ export function HomeVideos() {
                 {thumbnail ? (
                   <Image className={styles.videoThumbnail} src={thumbnail} alt="" fill sizes="(max-width: 360px) 90vw, 320px" />
                 ) : (
-                  <Image className={styles.videoBrand} src="/imagen/Bikerr.png" alt="" width={172} height={100} />
+                  <Image className={styles.videoBrand} src={storeBrand.logo} alt="" width={172} height={100} />
                 )}
                 <span className={styles.videoSource}><Clapperboard size={15} aria-hidden="true" /> TikTok</span>
               </div>

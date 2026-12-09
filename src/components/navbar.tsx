@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
-import { generalQuoteUrl, navigation } from "@/lib/store";
+import { generalQuoteUrl, navigation, storeBrand } from "@/lib/store";
 
 function subscribeScroll(onScroll: () => void) {
   window.addEventListener("scroll", onScroll, { passive: true });
@@ -50,8 +50,8 @@ export function Navbar() {
   return (
     <header className="site-header" data-scrolled={scrolled || undefined}>
       <div className="nav-inner">
-        <Link href="/" className="brand-link" aria-label="Sama Bikers, inicio">
-          <Image src="/imagen/Bikerr.png" alt="Sama Bikers" width={112} height={65} preload />
+        <Link href="/" className="brand-link" aria-label={`${storeBrand.name}, inicio`}>
+          <Image src={storeBrand.logo} alt={storeBrand.name} width={112} height={65} preload />
         </Link>
         <nav aria-label="Navegación principal" className="nav-desktop">
           {links()}
@@ -71,7 +71,7 @@ export function Navbar() {
           }
         }}>
         <div className="mobile-menu-top">
-          <Image src="/imagen/Bikerr.png" alt="Sama Bikers" width={84} height={49} />
+          <Image src={storeBrand.logo} alt={storeBrand.name} width={84} height={49} />
           <button type="button" className="icon-button" aria-label="Cerrar menú" onClick={() => menu.current?.close()}>
             <X aria-hidden="true" />
           </button>

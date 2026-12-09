@@ -4,11 +4,11 @@ import { ContactForm } from "@/components/contact-form";
 import { RevealSection } from "@/components/reveal-section";
 import { SocialLinks } from "@/components/social-links";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
-import { storeLocation, whatsappDisplay, whatsappLink } from "@/lib/store";
+import { contactQuoteUrl, storeBrand, storeLocation, whatsappDisplay } from "@/lib/store";
 
 export const metadata: Metadata = {
   title: "Contacto",
-  description: `Encuentra a Sama Bikers en ${storeLocation.label}. Consulta por repuestos, accesorios y pedidos especiales.`,
+  description: `Encuentra a ${storeBrand.name} en ${storeLocation.label}. Consulta por repuestos, accesorios y pedidos especiales.`,
 };
 
 export default function ContactPage() {
@@ -26,7 +26,7 @@ export default function ContactPage() {
             <span className="service-icon"><MapPin aria-hidden="true" /></span>
             <div><h3>Ubicación</h3><p>{storeLocation.label}</p></div>
           </a>
-          <a className="contact-method" href={whatsappLink("Hola, SAMA BIKERS. Quisiera hacer una consulta.")}
+          <a className="contact-method" href={contactQuoteUrl}
             aria-label={`Chat de atención por WhatsApp: ${whatsappDisplay}`} target="_blank" rel="noopener noreferrer">
             <span className="service-icon"><WhatsAppIcon /></span>
             <div><h3>Chat de atención</h3><p>{whatsappDisplay}</p></div>

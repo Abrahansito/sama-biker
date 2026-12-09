@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
-import { generalQuoteUrl } from "@/lib/store";
+import { generalQuoteUrl, storeBrand } from "@/lib/store";
 import styles from "./home.module.css";
 
 export function HomeHero({ hasFeatured }: { hasFeatured: boolean }) {
@@ -27,9 +27,9 @@ export function HomeHero({ hasFeatured }: { hasFeatured: boolean }) {
       <div className={`shell ${styles.heroLayout}`}>
         <div className={styles.heroHeading}>
           <p className={styles.kicker}><span className={styles.checkers} aria-hidden="true" />Repuestos y accesorios para moto</p>
-          <h1 id="hero-title" ref={title} className={`display ${styles.heroTitle}`} aria-label="SAMA BIKERS">
-            <span className={styles.word}><span>SAMA</span></span>{" "}
-            <span className={`${styles.word} ${styles.redWord}`}><span>BIKERS</span></span>
+          <h1 id="hero-title" ref={title} className={`display ${styles.heroTitle}`} aria-label={storeBrand.wordmark}>
+            <span className={styles.word}><span>{storeBrand.words[0]}</span></span>{" "}
+            <span className={`${styles.word} ${styles.redWord}`}><span>{storeBrand.words[1]}</span></span>
           </h1>
           <p className={styles.heroCopy}>Equipa tu moto y rueda con confianza en cada kilómetro.</p>
         </div>

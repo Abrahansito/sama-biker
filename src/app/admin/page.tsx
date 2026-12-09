@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { catalogImageUrl } from "@/lib/catalog-repository";
-import { productPath } from "@/lib/store";
+import { productPath, storeBrand } from "@/lib/store";
 import { getCatalogAccess } from "@/lib/supabase/auth";
 import type { CatalogRow } from "@/lib/supabase/database";
 import { signOut } from "./actions";
@@ -18,8 +18,8 @@ export const metadata: Metadata = { title: "Administración", robots: { index: f
 function Brand({ guest = false }: { guest?: boolean }) {
   return (
     <Link href="/admin" className={styles.brand}>
-      <Image src="/imagen/Bikerr.png" alt="" width={guest ? 100 : 52} height={guest ? 58 : 30} />
-      <span><strong>SAMA BIKERS</strong>{!guest && <small>Administración</small>}</span>
+      <Image src={storeBrand.logo} alt="" width={guest ? 100 : 52} height={guest ? 58 : 30} />
+      <span><strong>{storeBrand.wordmark}</strong>{!guest && <small>Administración</small>}</span>
     </Link>
   );
 }
@@ -199,7 +199,7 @@ async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchP
       ) : (
         <>
           <div className={styles.pageHeader}>
-            <div><h1>Productos</h1><p className={styles.muted}>Catálogo de Sama Bikers</p></div>
+            <div><h1>Productos</h1><p className={styles.muted}>Catálogo de {storeBrand.name}</p></div>
             <Link className={styles.primary} href="/admin?nuevo=1"><Plus size={18} aria-hidden="true" /> Nuevo producto</Link>
           </div>
           <CatalogStats products={data} />

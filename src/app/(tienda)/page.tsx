@@ -5,7 +5,7 @@ import { RevealSection } from "@/components/reveal-section";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { listPublishedProducts } from "@/lib/catalog-repository";
 import { siteUrl } from "@/lib/site-url";
-import { whatsappLink } from "@/lib/store";
+import { storeBrand, whatsappLink } from "@/lib/store";
 import { HomeCategories, HomeVideos } from "./home-discovery";
 import { HomeHero } from "./home-hero";
 import styles from "./home.module.css";
@@ -25,7 +25,7 @@ export default async function Home() {
       <HomeHero hasFeatured={hasFeatured} />
 
       <div className={styles.services}>
-        <ul className={`shell ${styles.serviceList}`} aria-label="Servicios de Sama Bikers">
+        <ul className={`shell ${styles.serviceList}`} aria-label={`Servicios de ${storeBrand.name}`}>
           {benefits.map(({ icon: Icon, title }) => (
             <li key={title}><Icon size={24} aria-hidden="true" />{title}</li>
           ))}
@@ -56,7 +56,7 @@ export default async function Home() {
             <h2 id="special-title" className={`display ${styles.sectionTitle}`}>¿Buscas un repuesto <span>especial?</span></h2>
             <p>Cuéntanos qué pieza necesitas y el modelo de tu moto. También importamos bajo pedido.</p>
           </div>
-          <a className="button button--red" data-reveal-item href={whatsappLink("Hola, SAMA BIKERS. Quisiera cotizar un pedido especial.")}
+          <a className="button button--red" data-reveal-item href={whatsappLink(`Hola, ${storeBrand.wordmark}. Quisiera cotizar un pedido especial.`)}
             aria-label="Cotizar pedido especial por WhatsApp" target="_blank" rel="noopener noreferrer">
             <WhatsAppIcon size={19} /> Cotizar pedido especial
           </a>

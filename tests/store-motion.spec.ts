@@ -149,7 +149,7 @@ test("Contacto anima sus bloques sin mover los campos al escribir", async ({ pag
     await name.fill("Ana Pérez");
     const message = page.getByLabel("¿En qué podemos ayudarte?");
     await message.fill("Busco un repuesto.");
-    const map = page.getByTitle("Mapa de Chiclayo, Perú");
+    const map = page.getByTitle("Mapa de Salas, Lambayeque, Perú");
     await map.scrollIntoViewIfNeeded();
     await expect.poll(async () => (await eventsFor(page, "contact-title")).map(({ index }) => index)).toEqual([-1, 0, 1, 2]);
     await expect(map).toHaveCSS("opacity", "1");

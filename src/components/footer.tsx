@@ -1,6 +1,8 @@
+import { MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { navigation, whatsappDisplay, whatsappLink } from "@/lib/store";
+import { navigation, storeLocation, whatsappDisplay, whatsappLink } from "@/lib/store";
+import { SocialLinks } from "./social-links";
 import { WhatsAppIcon } from "./whatsapp-icon";
 
 export function Footer() {
@@ -21,12 +23,25 @@ export function Footer() {
           </nav>
           <div>
             <h2>Contacto</h2>
-            <a className="inline-link" href={whatsappLink("Hola, SAMA BIKERS. Quisiera hacer una consulta.")}
-              aria-label={`WhatsApp: ${whatsappDisplay}`} target="_blank" rel="noopener noreferrer">
-              <WhatsAppIcon size={18} /> {whatsappDisplay}
-            </a>
-            <p>Chiclayo, Perú</p>
+            <ul>
+              <li>
+                <a className="inline-link" href={whatsappLink("Hola, SAMA BIKERS. Quisiera hacer una consulta.")}
+                  aria-label={`WhatsApp: ${whatsappDisplay}`} target="_blank" rel="noopener noreferrer">
+                  <WhatsAppIcon size={18} /> {whatsappDisplay}
+                </a>
+              </li>
+              <li>
+                <a className="inline-link" href={storeLocation.mapsUrl}
+                  aria-label={`${storeLocation.label} en Google Maps`} target="_blank" rel="noopener noreferrer">
+                  <MapPin size={18} aria-hidden="true" /> {storeLocation.label}
+                </a>
+              </li>
+            </ul>
           </div>
+          <nav aria-label="Redes sociales">
+            <h2>Redes sociales</h2>
+            <SocialLinks />
+          </nav>
         </div>
         <div className="footer-bottom">© SAMA BIKERS. Todos los derechos reservados.</div>
       </div>

@@ -28,7 +28,7 @@ pnpm.cmd test:e2e
 ## Catálogo y contacto
 
 - `src/data/products.ts` conserva el catálogo de respaldo para desarrollo sin Supabase. Una vez configurada la conexión, la base de datos es la fuente de los productos publicados y las fichas mantienen sus identificadores anteriores.
-- `src/lib/store.ts` contiene el número de atención y el formato de los mensajes. Confirma el número y los datos del negocio antes de publicar.
+- `src/lib/store.ts` contiene el número de atención, la ubicación, las redes sociales y el formato de los mensajes. Confirma los datos del negocio antes de publicar.
 - Configura `SITE_URL` con el origen HTTPS público del sitio (sin ruta) antes de compilar para producción. En Vercel se puede usar, como respaldo, `VERCEL_PROJECT_PRODUCTION_URL` si la plataforma expone esa variable. La URL pública se usa para los enlaces de producto y sus metadatos Open Graph.
 - WhatsApp abre un mensaje con el nombre, la referencia, el precio y el enlace de la ficha. No adjunta la foto ni envía el mensaje automáticamente. Si WhatsApp muestra una vista previa, utiliza los metadatos de la ficha pública.
 

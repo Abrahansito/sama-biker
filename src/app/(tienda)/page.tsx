@@ -6,8 +6,9 @@ import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { listPublishedProducts } from "@/lib/catalog-repository";
 import { siteUrl } from "@/lib/site-url";
 import { storeBrand, whatsappLink } from "@/lib/store";
-import { HomeCategories, HomeVideos } from "./home-discovery";
+import { HomeCategories } from "./home-discovery";
 import { HomeHero } from "./home-hero";
+import { HomeVideos } from "./home-videos";
 import styles from "./home.module.css";
 
 const benefits = [

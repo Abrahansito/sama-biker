@@ -13,6 +13,8 @@ import type { CatalogInsert } from "@/lib/supabase/database";
 
 type FormResult = { error: string } | null;
 type CategoryResult = { error: string } | { created: string };
+export type SaleInput = { requestId: string; productId: string; quantity: number; unitPriceCents: number };
+export type SaleResult = { status: "saved" } | { status: "rejected"; error: string; stock?: number | null } | { status: "unconfirmed"; error: string };
 
 function isProductId(value: unknown): value is string {
   return typeof value === "string" && value.length <= 80 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(value);
@@ -22,6 +24,44 @@ function refreshProduct(id: string) {
   updateTag(catalogTag);
   revalidatePath("/admin");
   revalidatePath(productPath(id));
+}
+
+export async function recordSale(input: SaleInput): Promise<SaleResult> {
+  const access = await getCatalogAccess();
+  if (access.status !== "admin") {
+    return { status: "unconfirmed", error: "No se pudo comprobar el acceso al panel. Verifica tu sesión antes de reintentar." };
+  }
+
+  if (!input || typeof input.requestId !== "string" || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(input.requestId) ||
+    !isProductId(input.productId) || !Number.isInteger(input.quantity) || input.quantity < 1 || input.quantity > 99999 ||
+    !Number.isInteger(input.unitPriceCents) || input.unitPriceCents < 0 || input.unitPriceCents > 99999999) {
+    return { status: "rejected", error: "Revisa el producto, la cantidad y el precio unitario." };
+  }
+
+  const { data, error } = await access.client.rpc("record_catalog_sale", {
+    p_request_id: input.requestId,
+    p_product_id: input.productId,
+    p_quantity: input.quantity,
+    p_unit_price_cents: input.unitPriceCents,
+  });
+  if (!error && data) {
+    refreshProduct(input.productId);
+    return { status: "saved" };
+  }
+
+  if (error?.message === "catalog_sale_stock_unknown") {
+    return { status: "rejected", error: "El stock figura como «Por confirmar». No se registró la venta.", stock: null };
+  }
+  if (error?.message === "catalog_sale_insufficient_stock") {
+    const stock = /^\d{1,5}$/.test(error.details ?? "") ? Number(error.details) : undefined;
+    return { status: "rejected", error: "Stock insuficiente. No se registró la venta.", stock };
+  }
+  if (error?.message === "catalog_sale_product_missing") return { status: "rejected", error: "El producto ya no existe. Actualiza la lista de productos." };
+  if (error?.message === "catalog_sale_request_conflict") return { status: "rejected", error: "Esta referencia ya está asociada a otra venta. Revisa el historial antes de continuar." };
+  if (error?.code === "22023") return { status: "rejected", error: "Revisa la cantidad y el precio unitario." };
+  if (error?.code === "42501") return { status: "unconfirmed", error: "No tienes permiso para registrar ventas." };
+  if (error?.code === "PGRST202") return { status: "rejected", error: "Aplica la migración de ventas en Supabase antes de registrar." };
+  return { status: "unconfirmed", error: "No se pudo confirmar el registro. Reintenta con los mismos datos." };
 }
 
 export async function signIn(_state: FormResult, form: FormData): Promise<FormResult> {
@@ -110,7 +150,7 @@ export async function uploadProductPhoto(form: FormData): Promise<{ path: string
   return error ? { error: "No se pudo subir la foto. Inténtalo de nuevo." } : { path };
 }
 
-export async function saveProduct(id: string | null, _state: FormResult, form: FormData): Promise<FormResult> {
+export async function saveProduct(id: string | null, originalStock: number | null, form: FormData): Promise<FormResult> {
   const access = await getCatalogAccess();
   if (access.status !== "admin") return { error: "No tienes permiso para editar el catálogo." };
   const { client } = access;
@@ -150,14 +190,21 @@ export async function saveProduct(id: string | null, _state: FormResult, form: F
 
   const values: Omit<CatalogInsert, "id"> = { ...parsed.values, images };
 
-  const result = id
-    ? await client.from("catalog_products").update(values).eq("id", id).select("id").single()
-    : await client.from("catalog_products").insert({ id: slug, ...values }).select("id").single();
+  const result = await client.rpc("save_catalog_product", {
+    p_id: slug,
+    p_is_new: id === null,
+    p_product: values,
+    p_code: parsed.internal.code,
+    p_purchase_price_cents: parsed.internal.purchase_price_cents,
+    p_original_stock: originalStock,
+  });
   if (result.error) {
-    if (result.error.code === "PGRST204" || result.error.code === "42703") {
-      return { error: "Aplica la migración de fichas de producto en Supabase antes de guardar." };
-    }
+    if (result.error.code === "PGRST202") return { error: "Aplica la migración de datos internos de productos en Supabase antes de guardar." };
+    if (result.error.message === "catalog_product_changed") return { error: "El producto o su stock cambió. Recarga la ficha antes de guardar el ajuste de inventario." };
     if (result.error.code === "23503") return { error: "Selecciona una categoría registrada." };
+    if (result.error.code === "23505" && result.error.message.includes("catalog_product_internal_code_unique")) {
+      return { error: "Ya existe otro producto con ese código." };
+    }
     return { error: result.error.code === "23505" ? "Ya existe un producto con ese nombre de enlace." : "No se pudo guardar el producto." };
   }
 

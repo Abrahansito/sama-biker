@@ -2,8 +2,8 @@
 
 import { CircleCheck, Plus, Save } from "lucide-react";
 import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
-import { readProductFields } from "@/lib/catalog-fields";
-import type { CatalogRow } from "@/lib/supabase/database";
+import { maxProductCodeLength, readProductFields } from "@/lib/catalog-fields";
+import type { CatalogRow, ProductInternalRow } from "@/lib/supabase/database";
 import { createCategory, saveProduct, signIn, uploadProductPhoto } from "./actions";
 import { ProductPhotos, type ProductPhoto } from "./product-photos";
 import styles from "./admin.module.css";
@@ -52,7 +52,7 @@ export function CategoryForm() {
 }
 
 export function ProductForm({ product, imageUrls, categories, allowCustomCategory }: {
-  product?: CatalogRow;
+  product?: CatalogRow & { internal: Pick<ProductInternalRow, "code" | "purchase_price_cents"> | null };
   imageUrls: string[];
   categories: string[];
   allowCustomCategory: boolean;
@@ -61,6 +61,7 @@ export function ProductForm({ product, imageUrls, categories, allowCustomCategor
     { id: path, path, src: imageUrls[index] }
   )) ?? []);
   const uploaded = useRef(new Map<File, string>());
+  const originalStock = useRef(product?.stock_quantity ?? null);
   const [progress, setProgress] = useState("");
   const [result, action, busy] = useActionState(async (_state: { error: string } | null, values: FormData) => {
     const parsed = readProductFields(values);
@@ -92,7 +93,7 @@ export function ProductForm({ product, imageUrls, categories, allowCustomCategor
       setProgress("");
     }
 
-    return saveProduct(product?.id ?? null, null, values);
+    return saveProduct(product?.id ?? null, originalStock.current, values);
   }, null);
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -106,7 +107,10 @@ export function ProductForm({ product, imageUrls, categories, allowCustomCategor
     <form className={styles.form} action={action} onSubmit={submit}>
       <fieldset className={styles.productFields} disabled={busy}>
         <div className={styles.formRow}>
+          <label>Código de producto<input name="code" maxLength={maxProductCodeLength} defaultValue={product?.internal?.code ?? undefined} /></label>
           <label>Nombre<input name="name" maxLength={120} defaultValue={product?.name} required /></label>
+        </div>
+        <div className={styles.formRow}>
           <label>Categoría
             {allowCustomCategory ? (
               <input name="category" list="admin-categories" maxLength={60} defaultValue={product?.category} required />
@@ -117,28 +121,33 @@ export function ProductForm({ product, imageUrls, categories, allowCustomCategor
               </select>
             )}
           </label>
-          {allowCustomCategory && <datalist id="admin-categories">{categories.map((category) => <option key={category} value={category} />)}</datalist>}
-        </div>
-        <div className={styles.formRow}>
-          <label>Precio actual (S/)
-            <input name="price" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" maxLength={9}
-              defaultValue={product ? (product.price_cents / 100).toFixed(2) : undefined} required />
-          </label>
-          <label>Precio anterior (S/)
-            <input name="regularPrice" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" maxLength={9}
-              placeholder="Sin oferta" defaultValue={product?.regular_price_cents != null ? (product.regular_price_cents / 100).toFixed(2) : undefined} />
-          </label>
-        </div>
-        <div className={styles.formRow}>
-          <label>Stock (unidades)
-            <input name="stock" type="number" inputMode="numeric" min={0} max={99999} step={1}
-              placeholder="Sin confirmar" defaultValue={product?.stock_quantity ?? undefined} />
-            <span className={styles.muted}>0 = agotado. Vacío = por confirmar.</span>
-          </label>
           <label>Etiqueta
             <select name="badge" defaultValue={product?.badge ?? ""}>
               <option value="">Sin etiqueta</option><option>NUEVO</option><option>OFERTA</option>
             </select>
+          </label>
+          {allowCustomCategory && <datalist id="admin-categories">{categories.map((category) => <option key={category} value={category} />)}</datalist>}
+        </div>
+        <div className={styles.formRow}>
+          <label>Precio de venta (S/)
+            <input name="price" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" maxLength={9}
+              defaultValue={product ? (product.price_cents / 100).toFixed(2) : undefined} required />
+          </label>
+          <label>Precio de compra (S/)
+            <input name="purchasePrice" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" maxLength={9}
+              defaultValue={product?.internal?.purchase_price_cents != null ? (product.internal.purchase_price_cents / 100).toFixed(2) : undefined} />
+            <span className={styles.muted}>Solo para el administrador.</span>
+          </label>
+        </div>
+        <div className={styles.formRow}>
+          <label>Precio anterior (S/)
+            <input name="regularPrice" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" maxLength={9}
+              placeholder="Sin oferta" defaultValue={product?.regular_price_cents != null ? (product.regular_price_cents / 100).toFixed(2) : undefined} />
+          </label>
+          <label>Stock (unidades)
+            <input name="stock" type="number" inputMode="numeric" min={0} max={99999} step={1}
+              placeholder="Sin confirmar" defaultValue={product?.stock_quantity ?? undefined} />
+            <span className={styles.muted}>0 = agotado. Vacío = por confirmar.</span>
           </label>
         </div>
         <div className={styles.formRow}>

@@ -4,16 +4,13 @@ import { CircleCheck, ExternalLink, PackageSearch, Pencil, Search, Trash2, X } f
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
+import { normalizeProductSearch } from "@/lib/catalog-fields";
 import { formatPrice, productPath } from "@/lib/store";
 import type { CatalogRow } from "@/lib/supabase/database";
 import { deleteProduct } from "./actions";
 import styles from "./admin.module.css";
 
-export type ProductSummary = Pick<CatalogRow, "id" | "name" | "category" | "price_cents" | "published"> & { cover: string };
-
-function normalize(value: string) {
-  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
-}
+export type ProductSummary = Pick<CatalogRow, "id" | "name" | "category" | "price_cents" | "published"> & { cover: string; code: string | null };
 
 function DeleteProductDialog({ product, onCancel, onDeleted }: {
   product: ProductSummary;
@@ -67,10 +64,10 @@ export function Inventory({ products }: { products: ProductSummary[] }) {
   const [status, setStatus] = useState("all");
   const [selected, setSelected] = useState<ProductSummary | null>(null);
   const [deleted, setDeleted] = useState("");
-  const query = normalize(search);
+  const query = normalizeProductSearch(search);
   const visible = products.filter((product) =>
     (status === "all" || (status === "published" ? product.published : !product.published)) &&
-    [product.name, product.category, product.id].some((value) => normalize(value).includes(query)),
+    [product.name, product.code ?? "", product.category, product.id].some((value) => normalizeProductSearch(value).includes(query)),
   );
 
   return (
@@ -80,7 +77,7 @@ export function Inventory({ products }: { products: ProductSummary[] }) {
         <div className={styles.filters}>
           <div className={styles.search}>
             <Search size={17} aria-hidden="true" />
-            <input ref={searchField} type="search" aria-label="Buscar productos" placeholder="Buscar…" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <input ref={searchField} type="search" aria-label="Buscar productos" placeholder="Nombre o código" value={search} onChange={(event) => setSearch(event.target.value)} />
             {search && <button type="button" aria-label="Limpiar búsqueda" title="Limpiar búsqueda" onClick={() => setSearch("")}><X size={15} aria-hidden="true" /></button>}
           </div>
           <select aria-label="Filtrar por estado" value={status} onChange={(event) => setStatus(event.target.value)}>
@@ -101,7 +98,11 @@ export function Inventory({ products }: { products: ProductSummary[] }) {
                 <th scope="row" className={styles.productColumn}>
                   <div className={styles.productCell}>
                     <div className={styles.productPhoto}><Image src={product.cover} alt="" fill sizes="48px" /></div>
-                    <div><span className={styles.productName}>{product.name}</span><span className={styles.mobileCategory}>{product.category}</span></div>
+                    <div>
+                      <span className={styles.productName}>{product.name}</span>
+                      {product.code && <span className={styles.productCode}>{product.code}</span>}
+                      <span className={styles.mobileCategory}>{product.category}</span>
+                    </div>
                   </div>
                 </th>
                 <td className={styles.categoryColumn}>{product.category}</td>

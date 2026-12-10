@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowLeft, CircleCheck, ExternalLink, EyeOff, LogOut, Package, Plus, Star, Store, Tag, Tags } from "lucide-react";
+import { ArrowLeft, CircleCheck, ExternalLink, EyeOff, LogOut, Package, Plus, ReceiptText, Star, Store, Tag, Tags } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
@@ -10,6 +10,7 @@ import type { CatalogRow } from "@/lib/supabase/database";
 import { signOut } from "./actions";
 import { CategoryForm, LoginForm, ProductForm } from "./forms";
 import { Inventory } from "./inventory";
+import { Sales } from "./sales";
 import { SessionTimeout } from "./session-timeout";
 import styles from "./admin.module.css";
 
@@ -44,33 +45,39 @@ function Guest({ children }: { children: ReactNode }) {
   );
 }
 
-function Dashboard({ email, session, children, showingCategories = false }: {
+function Dashboard({ email, session, children, section = "products" }: {
   email?: string;
   session: { expiresAt: number; checkedAt: number };
   children: ReactNode;
-  showingCategories?: boolean;
+  section?: "products" | "categories" | "sales";
 }) {
   const initials = email?.split("@")[0].slice(0, 2).toUpperCase() || "SB";
+  const sections = [
+    { id: "products", label: "Productos", breadcrumb: "Catálogo", icon: Package, href: "/admin" },
+    { id: "categories", label: "Categorías", breadcrumb: "Categorías", icon: Tags, href: "/admin?categorias=1" },
+    { id: "sales", label: "Ventas", breadcrumb: "Ventas", icon: ReceiptText, href: "/admin?ventas=1" },
+  ];
+  const current = sections.find(({ id }) => id === section) ?? sections[0];
+  const BreadcrumbIcon = current.icon;
   return (
     <SessionTimeout remainingMs={session.expiresAt - session.checkedAt}>
       <div className={`${styles.admin} ${styles.shell}`} data-admin-shell>
         <aside className={styles.sidebar}>
           <Brand />
-          <nav aria-label="Administración del catálogo" className={styles.sidebarNav}>
+          <nav aria-label="Administración" className={styles.sidebarNav}>
             <p className={styles.navLabel}>Gestión</p>
-            <Link className={!showingCategories ? styles.activeNav : undefined} href="/admin" aria-current={!showingCategories ? "page" : undefined}>
-              <Package size={19} aria-hidden="true" /> Productos
-            </Link>
-            <Link className={showingCategories ? styles.activeNav : undefined} href="/admin?categorias=1" aria-current={showingCategories ? "page" : undefined}>
-              <Tags size={19} aria-hidden="true" /> Categorías
-            </Link>
+            {sections.map(({ id, icon: Icon, label, href }) => (
+              <Link key={id} className={section === id ? styles.activeNav : undefined} href={href} aria-current={section === id ? "page" : undefined}>
+                <Icon size={19} aria-hidden="true" /> {label}
+              </Link>
+            ))}
             <Link className={styles.storeNav} href="/" target="_blank" rel="noopener noreferrer"><Store size={19} aria-hidden="true" /> Ver tienda <ExternalLink size={14} aria-hidden="true" /></Link>
           </nav>
         </aside>
         <div className={styles.dashboard}>
           <header className={styles.topbar}>
             <div className={styles.breadcrumb}>
-              {showingCategories ? <><Tags size={16} aria-hidden="true" /> Categorías</> : <><Package size={16} aria-hidden="true" /> Catálogo</>}
+              <BreadcrumbIcon size={16} aria-hidden="true" /> {current.breadcrumb}
             </div>
             <div className={styles.account}>
               <div className={styles.avatar} aria-hidden="true">{initials}</div>
@@ -152,20 +159,31 @@ async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchP
     );
   }
 
-  const { categorias, editar, guardado, nuevo } = await searchParams;
+  const { categorias, editar, guardado, nuevo, pagina, ventas } = await searchParams;
+  if (ventas === "1") return (
+    <Dashboard email={access.email} session={access} section="sales">
+      <Sales client={access.client} creating={nuevo === "1"} saved={guardado === "1"} page={pagina} />
+    </Dashboard>
+  );
+
   const showingCategories = categorias === "1";
   const editing = Boolean(editar) || nuevo === "1";
   const [categoryResult, productResult] = await Promise.all([
     showingCategories || editing ? access.client.from("catalog_categories").select("name") : null,
-    showingCategories ? null : access.client.from("catalog_products").select("*").order("sort_order").order("id"),
+    showingCategories ? null : access.client.from("catalog_products").select("*,internal:catalog_product_internal(code,purchase_price_cents)").order("sort_order").order("id"),
   ]);
   const categories = categoryResult?.data?.map(({ name }) => name).sort((a, b) => a.localeCompare(b, "es"));
   const missingMigration = categoryResult?.error?.code === "PGRST205" || categoryResult?.error?.code === "42P01";
-  if (showingCategories) return <Dashboard email={access.email} session={access} showingCategories><Categories names={categories} missingMigration={missingMigration} /></Dashboard>;
+  if (showingCategories) return <Dashboard email={access.email} session={access} section="categories"><Categories names={categories} missingMigration={missingMigration} /></Dashboard>;
 
   if (!productResult) return null;
   const { data, error } = productResult;
-  if (error) return <Dashboard email={access.email} session={access}><h1>Productos</h1><p role="alert">No se pudo cargar el catálogo.</p></Dashboard>;
+  if (error) return (
+    <Dashboard email={access.email} session={access}>
+      <div className={styles.pageHeader}><h1>Productos</h1></div>
+      <p className={styles.error} role="alert">{error.code === "PGRST200" ? "Aplica la migración de datos internos de productos en Supabase." : "No se pudo cargar el catálogo."}</p>
+    </Dashboard>
+  );
 
   const product = data.find(({ id }) => id === editar);
 
@@ -190,7 +208,7 @@ async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchP
               {categories?.length === 0 && (
                 <Link className={styles.secondary} href="/admin?categorias=1"><Plus size={16} aria-hidden="true" /> Crear categoría</Link>
               )}
-              <ProductForm key={product ? `${product.id}:${product.images.join("|")}` : "new"} product={product}
+              <ProductForm key={product ? `${product.id}:${product.stock_quantity}:${product.images.join("|")}:${guardado}` : "new"} product={product}
                 categories={categories ?? [...new Set(data.map(({ category }) => category))].sort((a, b) => a.localeCompare(b, "es"))}
                 allowCustomCategory={missingMigration} imageUrls={product?.images.map(catalogImageUrl) ?? []} />
             </div>
@@ -203,8 +221,8 @@ async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchP
             <Link className={styles.primary} href="/admin?nuevo=1"><Plus size={18} aria-hidden="true" /> Nuevo producto</Link>
           </div>
           <CatalogStats products={data} />
-          <Inventory products={data.map(({ id, name, category, price_cents, published, images }) =>
-            ({ id, name, category, price_cents, published, cover: catalogImageUrl(images[0]) }),
+          <Inventory products={data.map(({ id, name, category, price_cents, published, images, internal }) =>
+            ({ id, name, category, price_cents, published, code: internal?.code ?? null, cover: catalogImageUrl(images[0]) }),
           )} />
         </>
       )}

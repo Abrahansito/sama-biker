@@ -25,9 +25,11 @@ export const storeLocation = {
   embedUrl: `https://www.google.com/maps?${new URLSearchParams({ q: "Salas 14231, Lambayeque, Perú", output: "embed" })}`,
 } as const;
 
+export const tiktokProfileUrl = "https://www.tiktok.com/@sama.biker";
+
 export const socialLinks = [
   { label: "Facebook", href: "https://www.facebook.com/Victorhuaman23" },
-  { label: "TikTok", href: "https://www.tiktok.com/@sama.biker" },
+  { label: "TikTok", href: tiktokProfileUrl },
 ] as const;
 
 export function whatsappLink(message: string) {

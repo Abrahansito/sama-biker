@@ -244,7 +244,7 @@
   transition: background-color 160ms ease, border-color 160ms ease;
 }
 .categoryAction:hover { border-color: var(--race-red); background: #2b1c23; }
-.categoryAction svg, .videoAction svg { flex: none; color: var(--race-red); }
+.categoryAction svg { flex: none; color: var(--race-red); }
 
 .featured { padding-block: clamp(2.5rem, 5vw, 4.8rem) 1.25rem; }
 .sectionHeading {
@@ -275,20 +275,9 @@
 }
 .videoSection .sectionHeading { justify-content: center; text-align: center; }
 .videoGrid { width: min(100%, 40rem); grid-template-columns: repeat(2, minmax(0, 1fr)); margin-inline: auto; }
-.videoPoster { isolation: isolate; display: grid; place-items: center; aspect-ratio: 9 / 16; }
-.videoPoster:has(.videoBrand)::before {
-  position: absolute;
-  z-index: -1;
-  inset: auto -22% 20%;
-  height: 22%;
-  content: "";
-  transform: rotate(-24deg);
-  border-block: 1px solid #a23545;
-  background: linear-gradient(90deg, #38141c, #6f1f2b 55%, #38141c);
-}
-.videoCard:nth-child(2) .videoPoster::before { inset-block: 19% auto; transform: rotate(24deg); opacity: .68; }
-.videoBrand { width: 67%; max-width: 190px; height: auto; filter: drop-shadow(0 5px 10px #0009); }
+.videoPoster { isolation: isolate; aspect-ratio: 9 / 16; background: #09090a; }
 .videoThumbnail { object-fit: cover; }
+.videoPlayer { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .videoSource {
   position: absolute;
   inset: 12px auto auto 12px;
@@ -305,7 +294,10 @@
 .videoSource svg { color: var(--race-red); }
 .videoBody { min-height: 8rem; gap: .8rem; }
 .videoBody h3 { font-size: 1.06rem; font-weight: 700; line-height: 1.35; text-wrap: pretty; }
-.videoAction { margin-top: auto; border-radius: 7px; }
+.videoActions { display: grid; width: 100%; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr)); gap: .5rem; margin-top: auto; }
+.videoAction { min-width: 0; gap: .35rem; padding-inline: .5rem; border-radius: 7px; font-size: .8125rem; }
+.videoAction svg { flex: none; }
+a.videoAction svg { color: var(--race-red); }
 
 .special {
   margin-top: clamp(1.5rem, 4vw, 3rem);

@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Clapperboard } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { RevealSection } from "@/components/reveal-section";
@@ -25,11 +25,6 @@ const categoryDetails = {
     message: `Hola, ${storeBrand.wordmark}. Quisiera consultar por accesorios para mi moto.`,
   },
 };
-
-const videos: { title: string; href: string; thumbnail?: string }[] = [
-  { title: "Cobertores para motos lineales y mototaxis", href: "https://www.tiktok.com/@sama.biker/video/7640327046219975957" },
-  { title: "Intermitentes", href: "https://www.tiktok.com/@sama.biker/video/7669631573653835028" },
-];
 
 export function HomeCategories({ products }: { products: Product[] }) {
   return (
@@ -65,39 +60,6 @@ export function HomeCategories({ products }: { products: Product[] }) {
               </li>
             );
           })}
-        </ul>
-      </div>
-    </RevealSection>
-  );
-}
-
-export function HomeVideos() {
-  return (
-    <RevealSection className={styles.videoSection} aria-labelledby="videos-title">
-      <div className="shell">
-        <div className={styles.sectionHeading} data-reveal-heading>
-          <h2 id="videos-title" className={`display ${styles.sectionTitle}`}>{storeBrand.name} <span>en acción</span></h2>
-        </div>
-        <ul className={styles.videoGrid} data-reveal-list>
-          {videos.map(({ title, href, thumbnail }) => (
-            <li key={href} className={styles.videoCard}>
-              <div className={styles.videoPoster}>
-                {thumbnail ? (
-                  <Image className={styles.videoThumbnail} src={thumbnail} alt="" fill sizes="(max-width: 360px) 90vw, 320px" />
-                ) : (
-                  <Image className={styles.videoBrand} src={storeBrand.logo} alt="" width={172} height={100} />
-                )}
-                <span className={styles.videoSource}><Clapperboard size={15} aria-hidden="true" /> TikTok</span>
-              </div>
-              <div className={styles.videoBody}>
-                <h3>{title}</h3>
-                <a className={`button button--outline ${styles.videoAction}`} href={href} target="_blank" rel="noopener noreferrer"
-                  aria-label={`Ver en TikTok: ${title}`}>
-                  Ver en TikTok <ArrowUpRight size={17} aria-hidden="true" />
-                </a>
-              </div>
-            </li>
-          ))}
         </ul>
       </div>
     </RevealSection>

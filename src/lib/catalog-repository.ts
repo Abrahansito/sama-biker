@@ -7,6 +7,7 @@ import { getSupabaseConfig, productImagesBucket } from "./supabase/config";
 import type { CatalogRow, Database } from "./supabase/database";
 
 export const catalogTag = "catalog-products";
+const publicProductColumns = "id,name,category,price_cents,regular_price_cents,stock_quantity,sizes,colors,badge,description,features,images";
 
 function publicClient() {
   const config = getSupabaseConfig();
@@ -24,7 +25,7 @@ export function catalogImageUrl(image: string) {
   return `${config.url}/storage/v1/object/public/${productImagesBucket}/${path}`;
 }
 
-function toProduct(row: CatalogRow): Product {
+function toProduct(row: Omit<CatalogRow, "created_at" | "sort_order" | "featured" | "published">): Product {
   const [cover, ...gallery] = row.images;
   return {
     id: row.id,
@@ -49,7 +50,7 @@ export async function listPublishedProducts(featured = false) {
   const client = publicClient();
   if (!client) return localProducts;
 
-  let query = client.from("catalog_products").select("*").eq("published", true);
+  let query = client.from("catalog_products").select(publicProductColumns).eq("published", true);
   if (featured) query = query.eq("featured", true).limit(8);
   const { data, error } = await query.order("sort_order").order("id");
   if (error) throw new Error("No se pudo cargar el catálogo.");
@@ -62,7 +63,7 @@ export async function getPublishedProduct(id: string) {
   cacheLife("minutes");
   const client = publicClient();
   if (!client) return localProducts.find((product) => product.id === id);
-  const { data, error } = await client.from("catalog_products").select("*").eq("id", id).eq("published", true).maybeSingle();
+  const { data, error } = await client.from("catalog_products").select(publicProductColumns).eq("id", id).eq("published", true).maybeSingle();
   if (error) throw new Error("No se pudo cargar el producto.");
   return data ? toProduct(data) : undefined;
 }

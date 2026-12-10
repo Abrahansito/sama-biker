@@ -153,6 +153,7 @@
 .productPhoto { width: 48px; height: 48px; }
 .productPhoto img, .thumbnail img { object-fit: contain; }
 .productName { display: block; font-size: .9rem; font-weight: 650; overflow-wrap: anywhere; }
+.productCode { display: block; color: var(--subtle); font-size: .78rem; font-weight: 500; overflow-wrap: anywhere; }
 .categoryColumn, .mobileCategory { overflow-wrap: anywhere; }
 .mobileCategory { display: none; }
 .status { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px; font-size: .75rem; font-weight: 650; color: #4a5465; background: #ebedf2; }
@@ -198,6 +199,28 @@
 .form textarea { resize: vertical; }
 .form button { justify-self: start; }
 .productFields, .photoEditor { display: grid; gap: 14px; min-inline-size: 0; }
+.saleSearch { position: relative; display: block; }
+.saleSearch svg { position: absolute; inset: 13px auto auto 11px; color: var(--subtle); pointer-events: none; }
+.form .saleSearch input { padding-inline-start: 36px; }
+.saleMatches { max-height: 19rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; }
+.saleMatches li + li { border-top: 1px solid var(--border); }
+.saleMatches button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 14px; width: 100%; min-height: 54px; padding: 9px 12px; text-align: left; font-size: .9rem; overflow-wrap: anywhere; }
+.saleMatches button:hover, .saleMatches button:focus-visible { background: #fff7f8; }
+.saleMatches button:focus-visible { outline-offset: -3px; }
+.saleMatchDetails { display: grid; text-align: right; font-variant-numeric: tabular-nums; }
+.saleSelection { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-block-end: 12px; border-bottom: 1px solid var(--border); }
+.saleSelection > div { min-width: 0; }
+.saleSelection p { margin-top: 4px; }
+.saleTotals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 10px 16px; padding: 12px; border-block: 1px solid var(--border); background: #f7f8fa; font-variant-numeric: tabular-nums; }
+.saleTotals dt, .mobileSaleLabel { color: var(--subtle); font-size: .78rem; }
+.saleTotals dd { margin-top: 3px; font-size: 1rem; font-weight: 700; overflow-wrap: anywhere; }
+.saleTotals dd[data-negative="true"] { color: var(--brand); }
+.saleTotal dd { font-size: 1.18rem; }
+.saleName { font-size: .875rem; font-weight: 650; }
+.salesTable td, .salesTable .saleName { overflow-wrap: anywhere; }
+.salesTable td { font-variant-numeric: tabular-nums; }
+.mobileSaleLabel { display: none; }
+.salesPagination { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); }
 .photoEditor { padding: 12px; border: 1px solid var(--border); border-radius: 7px; }
 .photoEditor legend { padding-inline: 5px; font-size: .89rem; font-weight: 650; }
 .photoEditor .muted, .productFields label .muted { font-weight: 400; font-size: .78rem; }
@@ -329,6 +352,15 @@
   .photoActions { grid-column: 1 / -1; justify-content: flex-start; }
   .photoActions button { width: 44px; height: 44px; }
   .accountDetails span { max-width: 115px; }
+}
+
+@media (max-width: 900px) {
+  .salesTable, .salesTable tbody { display: block; }
+  .salesTable thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+  .salesTable tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: none; gap: 7px 14px; align-items: start; padding: 12px 14px; border-top: 1px solid var(--border); }
+  .salesTable tbody th, .salesTable td { padding: 0; border: 0; }
+  .salesTable .saleName { grid-column: 1 / -1; grid-row: 1; }
+  .mobileSaleLabel { display: block; }
 }
 
 @media (max-width: 360px) {

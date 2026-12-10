@@ -28,6 +28,18 @@ test("rechaza cantidades y ofertas inválidas antes de subir fotos", () => {
   expect(readProductFields(draft({ colors: Array.from({ length: 13 }, (_, i) => `Color ${i + 1}`).join(",") }))).toHaveProperty("error");
 });
 
+test("conserva los ceros del código y valida el costo sin mezclarlo con la ficha pública", () => {
+  expect(readProductFields(draft())).toHaveProperty("internal", { code: null, purchase_price_cents: null });
+  const result = readProductFields(draft({ code: "  0007-SB  ", purchasePrice: "24,95" }));
+  expect(result).toHaveProperty("internal", { code: "0007-SB", purchase_price_cents: 2495 });
+  expect(result).not.toHaveProperty("values.purchase_price_cents");
+  expect(readProductFields(draft({ purchasePrice: "0" }))).toHaveProperty("internal.purchase_price_cents", 0);
+  for (const purchasePrice of ["-1", "2.999", "1000000", "gratis"]) {
+    expect(readProductFields(draft({ purchasePrice }))).toHaveProperty("error");
+  }
+  expect(readProductFields(draft({ code: "X".repeat(65) }))).toHaveProperty("error");
+});
+
 test("la consulta incluye las opciones y pregunta por reposición si no hay stock", () => {
   const product = { id: "cinta-neon", name: "Cinta neón", category: "Iluminación", price: 10, stock: 0 };
   expect(groupForProduct({ category: "Repuestos", name: product.name })).toBe("iluminacion");

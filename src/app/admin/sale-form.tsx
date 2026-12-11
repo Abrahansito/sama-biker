@@ -3,7 +3,8 @@
 import { Check, PackageSearch, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { normalizeProductSearch, priceInCents } from "@/lib/catalog-fields";
+import { salesHref } from "@/lib/admin-sales";
+import { normalizeProductSearch, priceInCents, stockLabel } from "@/lib/catalog-fields";
 import { formatPrice } from "@/lib/store";
 import type { CatalogRow, ProductInternalRow } from "@/lib/supabase/database";
 import { recordSale, type SaleInput, type SaleResult } from "./actions";
@@ -13,18 +14,12 @@ type SaleProduct = Pick<CatalogRow, "id" | "name" | "price_cents" | "stock_quant
   internal: Pick<ProductInternalRow, "code" | "purchase_price_cents"> | null;
 };
 
-function stockLabel(stock: number | null) {
-  if (stock === null) return "Por confirmar";
-  if (stock === 0) return "Agotado";
-  return `${stock} ${stock === 1 ? "unidad" : "unidades"}`;
-}
-
-export function SaleForm({ products }: { products: SaleProduct[] }) {
+export function SaleForm({ products, initialProduct }: { products: SaleProduct[]; initialProduct?: SaleProduct }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
-  const [productId, setProductId] = useState("");
+  const [productId, setProductId] = useState(initialProduct?.id ?? "");
   const [quantityInput, setQuantityInput] = useState("1");
-  const [priceInput, setPriceInput] = useState("");
+  const [priceInput, setPriceInput] = useState(initialProduct ? (initialProduct.price_cents / 100).toFixed(2) : "");
   const [stockOverrides, setStockOverrides] = useState<Record<string, number | null>>({});
   const [result, setResult] = useState<SaleResult | null>(null);
   const [attempt, setAttempt] = useState<SaleInput | null>(null);
@@ -82,7 +77,7 @@ export function SaleForm({ products }: { products: SaleProduct[] }) {
       const outcome = await recordSale(input);
       setResult(outcome);
       if (outcome.status === "saved") {
-        router.replace("/admin?ventas=1&guardado=1");
+        router.replace(`${salesHref}&guardado=1`);
       } else if (outcome.status === "rejected") {
         setAttempt(null);
         const available = outcome.stock;

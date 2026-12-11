@@ -3,6 +3,7 @@ import { ArrowLeft, CircleCheck, ExternalLink, EyeOff, LogOut, Package, Plus, Re
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import { salesHref } from "@/lib/admin-sales";
 import { catalogImageUrl } from "@/lib/catalog-repository";
 import { productPath, storeBrand } from "@/lib/store";
 import { getCatalogAccess } from "@/lib/supabase/auth";
@@ -12,6 +13,7 @@ import { CategoryForm, LoginForm, ProductForm } from "./forms";
 import { Inventory } from "./inventory";
 import { Sales } from "./sales";
 import { SessionTimeout } from "./session-timeout";
+import { Stats } from "./stats";
 import styles from "./admin.module.css";
 
 export const metadata: Metadata = { title: "Administración", robots: { index: false, follow: false } };
@@ -55,7 +57,7 @@ function Dashboard({ email, session, children, section = "products" }: {
   const sections = [
     { id: "products", label: "Productos", breadcrumb: "Catálogo", icon: Package, href: "/admin" },
     { id: "categories", label: "Categorías", breadcrumb: "Categorías", icon: Tags, href: "/admin?categorias=1" },
-    { id: "sales", label: "Ventas", breadcrumb: "Ventas", icon: ReceiptText, href: "/admin?ventas=1" },
+    { id: "sales", label: "Ventas", breadcrumb: "Ventas", icon: ReceiptText, href: salesHref },
   ];
   const current = sections.find(({ id }) => id === section) ?? sections[0];
   const BreadcrumbIcon = current.icon;
@@ -121,25 +123,17 @@ function Categories({ names, missingMigration }: { names?: string[]; missingMigr
   );
 }
 
-function CatalogStats({ products }: { products: CatalogRow[] }) {
+function CatalogStats({ products, salesCount }: { products: CatalogRow[]; salesCount: number | null }) {
   const published = products.filter((product) => product.published);
   const stats = [
-    { label: "Total de productos", count: products.length, icon: Package, tone: "red" },
-    { label: "Publicados", count: published.length, icon: CircleCheck, tone: "green" },
-    { label: "Ocultos", count: products.length - published.length, icon: EyeOff, tone: "blue" },
-    { label: "Destacados", count: published.filter((product) => product.featured).length, icon: Star, tone: "amber" },
+    { label: "Total de productos", value: products.length, icon: Package, tone: "red" },
+    { label: "Publicados", value: published.length, icon: CircleCheck, tone: "green" },
+    { label: "Ocultos", value: products.length - published.length, icon: EyeOff, tone: "blue" },
+    { label: "Destacados", value: published.filter((product) => product.featured).length, icon: Star, tone: "amber" },
+    { label: "Ventas registradas", value: salesCount ?? "—", icon: ReceiptText, tone: "teal", href: salesHref },
   ];
 
-  return (
-    <dl aria-label="Resumen del catálogo" className={styles.stats}>
-      {stats.map(({ label, count, icon: Icon, tone }) => (
-        <div key={label} className={styles.stat} data-tone={tone}>
-          <div className={styles.statValue}><dt>{label}</dt><dd>{count}</dd></div>
-          <span className={styles.statIcon}><Icon size={20} aria-hidden="true" /></span>
-        </div>
-      ))}
-    </dl>
-  );
+  return <Stats label="Resumen del catálogo" items={stats} layout="catalog" />;
 }
 
 async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchParams">) {
@@ -159,18 +153,20 @@ async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchP
     );
   }
 
-  const { categorias, editar, guardado, nuevo, pagina, ventas } = await searchParams;
+  const params = await searchParams;
+  const { categorias, editar, guardado, nuevo, ventas } = params;
   if (ventas === "1") return (
     <Dashboard email={access.email} session={access} section="sales">
-      <Sales client={access.client} creating={nuevo === "1"} saved={guardado === "1"} page={pagina} />
+      <Sales client={access.client} params={params} />
     </Dashboard>
   );
 
   const showingCategories = categorias === "1";
   const editing = Boolean(editar) || nuevo === "1";
-  const [categoryResult, productResult] = await Promise.all([
+  const [categoryResult, productResult, salesCount] = await Promise.all([
     showingCategories || editing ? access.client.from("catalog_categories").select("name") : null,
     showingCategories ? null : access.client.from("catalog_products").select("*,internal:catalog_product_internal(code,purchase_price_cents)").order("sort_order").order("id"),
+    showingCategories || editing ? null : access.client.from("catalog_sales").select("request_id", { count: "exact", head: true }).eq("status", "confirmed"),
   ]);
   const categories = categoryResult?.data?.map(({ name }) => name).sort((a, b) => a.localeCompare(b, "es"));
   const missingMigration = categoryResult?.error?.code === "PGRST205" || categoryResult?.error?.code === "42P01";
@@ -220,9 +216,9 @@ async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchP
             <div><h1>Productos</h1><p className={styles.muted}>Catálogo de {storeBrand.name}</p></div>
             <Link className={styles.primary} href="/admin?nuevo=1"><Plus size={18} aria-hidden="true" /> Nuevo producto</Link>
           </div>
-          <CatalogStats products={data} />
-          <Inventory products={data.map(({ id, name, category, price_cents, published, images, internal }) =>
-            ({ id, name, category, price_cents, published, code: internal?.code ?? null, cover: catalogImageUrl(images[0]) }),
+          <CatalogStats products={data} salesCount={salesCount?.count ?? null} />
+          <Inventory products={data.map(({ id, name, category, price_cents, published, images, internal, stock_quantity }) =>
+            ({ id, name, category, price_cents, published, stock_quantity, code: internal?.code ?? null, cover: catalogImageUrl(images[0]) }),
           )} />
         </>
       )}

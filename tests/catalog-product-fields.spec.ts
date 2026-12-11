@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { readProductFields } from "../src/lib/catalog-fields";
+import { isLowStock, readProductFields, stockLabel } from "../src/lib/catalog-fields";
 import { groupForProduct } from "../src/lib/catalog-groups";
 import { productMessage } from "../src/lib/store";
 
@@ -38,6 +38,13 @@ test("conserva los ceros del código y valida el costo sin mezclarlo con la fich
     expect(readProductFields(draft({ purchasePrice }))).toHaveProperty("error");
   }
   expect(readProductFields(draft({ code: "X".repeat(65) }))).toHaveProperty("error");
+});
+
+test("stock bajo incluye de 1 a 3 y no mezcla agotados o cantidades por confirmar", () => {
+  expect([null, 0, 1, 2, 3, 4].filter(isLowStock)).toEqual([1, 2, 3]);
+  expect(stockLabel(null)).toBe("Por confirmar");
+  expect(stockLabel(0)).toBe("Agotado");
+  expect(stockLabel(21)).toBe("21 unidades");
 });
 
 test("la consulta incluye las opciones y pregunta por reposición si no hay stock", () => {

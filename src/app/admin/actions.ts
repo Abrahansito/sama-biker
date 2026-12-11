@@ -3,6 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { saleVoidReasonMaxLength } from "@/lib/admin-sales";
 import { adminSessionCookie, adminSessionOptions, isAdminSessionConfigured, issueAdminSession } from "@/lib/admin-session";
 import { field, maxPhotoBytes, maxProductPhotos, readProductFields } from "@/lib/catalog-fields";
 import { catalogTag } from "@/lib/catalog-repository";
@@ -20,6 +21,10 @@ function isProductId(value: unknown): value is string {
   return typeof value === "string" && value.length <= 80 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(value);
 }
 
+function isSaleId(value: unknown): value is string {
+  return typeof value === "string" && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(value);
+}
+
 function refreshProduct(id: string) {
   updateTag(catalogTag);
   revalidatePath("/admin");
@@ -32,7 +37,7 @@ export async function recordSale(input: SaleInput): Promise<SaleResult> {
     return { status: "unconfirmed", error: "No se pudo comprobar el acceso al panel. Verifica tu sesión antes de reintentar." };
   }
 
-  if (!input || typeof input.requestId !== "string" || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(input.requestId) ||
+  if (!input || !isSaleId(input.requestId) ||
     !isProductId(input.productId) || !Number.isInteger(input.quantity) || input.quantity < 1 || input.quantity > 99999 ||
     !Number.isInteger(input.unitPriceCents) || input.unitPriceCents < 0 || input.unitPriceCents > 99999999) {
     return { status: "rejected", error: "Revisa el producto, la cantidad y el precio unitario." };
@@ -62,6 +67,32 @@ export async function recordSale(input: SaleInput): Promise<SaleResult> {
   if (error?.code === "42501") return { status: "unconfirmed", error: "No tienes permiso para registrar ventas." };
   if (error?.code === "PGRST202") return { status: "rejected", error: "Aplica la migración de ventas en Supabase antes de registrar." };
   return { status: "unconfirmed", error: "No se pudo confirmar el registro. Reintenta con los mismos datos." };
+}
+
+export async function voidSale(id: string, form: FormData): Promise<FormResult> {
+  const access = await getCatalogAccess();
+  if (access.status !== "admin") return { error: "No tienes permiso para anular ventas." };
+  if (!isSaleId(id)) return { error: "La referencia de la venta no es válida." };
+  const reason = field(form, "reason");
+  if (!reason || reason.length > saleVoidReasonMaxLength) {
+    return { error: `Escribe un motivo de hasta ${saleVoidReasonMaxLength} caracteres.` };
+  }
+
+  const { data, error } = await access.client.rpc("void_catalog_sale", { p_request_id: id, p_reason: reason });
+  if (!error && data) {
+    refreshProduct(data);
+    return null;
+  }
+  switch (error?.message) {
+    case "catalog_sale_missing": return { error: "No se encontró la venta. Actualiza el historial." };
+    case "catalog_sale_restore_product_missing": return { error: "No se puede reponer el stock porque el producto original ya no existe. La venta sigue confirmada." };
+    case "catalog_sale_restore_stock_unknown": return { error: "El stock está por confirmar. Actualiza la cantidad en Productos antes de anular la venta." };
+    case "catalog_sale_restore_stock_limit": return { error: "La reposición superaría el límite de 99999 unidades. La venta sigue confirmada." };
+    case "catalog_sale_void_invalid": return { error: "El motivo de la anulación no es válido." };
+  }
+  if (error?.code === "42501") return { error: "No tienes permiso para anular ventas." };
+  if (error?.code === "PGRST202") return { error: "Aplica la migración de gestión de ventas en Supabase antes de anular." };
+  return { error: "No se pudo confirmar la anulación. Consulta el historial o vuelve a intentar." };
 }
 
 export async function signIn(_state: FormResult, form: FormData): Promise<FormResult> {

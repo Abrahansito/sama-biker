@@ -1,16 +1,17 @@
 "use client";
 
-import { CircleCheck, ExternalLink, PackageSearch, Pencil, Search, Trash2, X } from "lucide-react";
+import { CircleCheck, ExternalLink, PackageSearch, Pencil, ReceiptText, Search, Trash2, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { normalizeProductSearch } from "@/lib/catalog-fields";
+import { newSaleHref } from "@/lib/admin-sales";
+import { isLowStock, lowStockRange, normalizeProductSearch, stockLabel } from "@/lib/catalog-fields";
 import { formatPrice, productPath } from "@/lib/store";
 import type { CatalogRow } from "@/lib/supabase/database";
 import { deleteProduct } from "./actions";
 import styles from "./admin.module.css";
 
-export type ProductSummary = Pick<CatalogRow, "id" | "name" | "category" | "price_cents" | "published"> & { cover: string; code: string | null };
+export type ProductSummary = Pick<CatalogRow, "id" | "name" | "category" | "price_cents" | "published" | "stock_quantity"> & { cover: string; code: string | null };
 
 function DeleteProductDialog({ product, onCancel, onDeleted }: {
   product: ProductSummary;
@@ -62,11 +63,13 @@ export function Inventory({ products }: { products: ProductSummary[] }) {
   const searchField = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
+  const [lowStockOnly, setLowStockOnly] = useState(false);
   const [selected, setSelected] = useState<ProductSummary | null>(null);
   const [deleted, setDeleted] = useState("");
   const query = normalizeProductSearch(search);
   const visible = products.filter((product) =>
     (status === "all" || (status === "published" ? product.published : !product.published)) &&
+    (!lowStockOnly || isLowStock(product.stock_quantity)) &&
     [product.name, product.code ?? "", product.category, product.id].some((value) => normalizeProductSearch(value).includes(query)),
   );
 
@@ -85,31 +88,38 @@ export function Inventory({ products }: { products: ProductSummary[] }) {
             <option value="published">Publicados</option>
             <option value="hidden">Ocultos</option>
           </select>
+          <label className={styles.stockFilter} title={`De ${lowStockRange.min} a ${lowStockRange.max} unidades`}>
+            <input type="checkbox" checked={lowStockOnly} onChange={(event) => setLowStockOnly(event.target.checked)} /> Stock bajo
+          </label>
         </div>
       </div>
       {deleted && <p className={`${styles.saved} ${styles.inventoryNotice}`} role="status"><CircleCheck size={17} aria-hidden="true" /> Se eliminó «{deleted}».</p>}
 
       {visible.length ? (
-        <table className={styles.table}>
-          <thead><tr><th scope="col">Producto</th><th scope="col" className={styles.categoryColumn}>Categoría</th><th scope="col">Precio</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+        <table className={`${styles.table} ${styles.productTable}`} aria-labelledby="inventory-title">
+          <thead><tr><th scope="col">Código</th><th scope="col">Producto</th><th scope="col" className={styles.categoryColumn}>Categoría</th><th scope="col">Precio</th><th scope="col">Stock</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
           <tbody>
             {visible.map((product) => (
               <tr key={product.id}>
+                <td className={styles.codeColumn}><span className={styles.mobileCellLabel} aria-hidden="true">Código</span>{product.code ?? "Sin código"}</td>
                 <th scope="row" className={styles.productColumn}>
                   <div className={styles.productCell}>
                     <div className={styles.productPhoto}><Image src={product.cover} alt="" fill sizes="48px" /></div>
                     <div>
                       <span className={styles.productName}>{product.name}</span>
-                      {product.code && <span className={styles.productCode}>{product.code}</span>}
                       <span className={styles.mobileCategory}>{product.category}</span>
                     </div>
                   </div>
                 </th>
                 <td className={styles.categoryColumn}>{product.category}</td>
-                <td className={styles.priceColumn}>{formatPrice(product.price_cents / 100)}</td>
+                <td className={styles.priceColumn}><span className={styles.mobileCellLabel} aria-hidden="true">Precio</span>{formatPrice(product.price_cents / 100)}</td>
+                <td className={styles.stockColumn} data-low={isLowStock(product.stock_quantity)}><span className={styles.mobileCellLabel} aria-hidden="true">Stock</span>{stockLabel(product.stock_quantity)}</td>
                 <td className={styles.statusColumn}><span className={styles.status} data-published={product.published}>{product.published ? "Publicado" : "Oculto"}</span></td>
                 <td className={styles.actionColumn}>
                   <div className={styles.rowActions}>
+                    <Link className={styles.iconButton} href={newSaleHref(product.id)} aria-label={`Registrar venta de ${product.name}`} title="Registrar venta">
+                      <ReceiptText size={16} aria-hidden="true" />
+                    </Link>
                     {product.published && (
                       <Link className={styles.iconButton} href={productPath(product.id)} target="_blank" rel="noopener noreferrer" aria-label={`Ver ficha de ${product.name}`} title="Ver ficha pública">
                         <ExternalLink size={16} aria-hidden="true" />
@@ -132,7 +142,7 @@ export function Inventory({ products }: { products: ProductSummary[] }) {
         <div className={styles.empty}>
           <PackageSearch size={30} aria-hidden="true" />
           <h3>{products.length ? "No se encontraron productos" : "Aún no hay productos"}</h3>
-          {products.length > 0 && <button type="button" className={styles.secondary} onClick={() => { setSearch(""); setStatus("all"); }}>Limpiar filtros</button>}
+          {products.length > 0 && <button type="button" className={styles.secondary} onClick={() => { setSearch(""); setStatus("all"); setLowStockOnly(false); }}>Limpiar filtros</button>}
         </div>
       )}
       {selected && <DeleteProductDialog product={selected} onCancel={() => setSelected(null)} onDeleted={() => {

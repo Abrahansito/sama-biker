@@ -4,6 +4,7 @@ export const maxProductPhotos = 8;
 export const maxPhotoBytes = 3 * 1024 * 1024;
 export const photoTypes = ["image/jpeg", "image/png", "image/webp"];
 export const maxProductCodeLength = 64;
+export const lowStockRange = { min: 1, max: 3 } as const;
 
 export function field(form: FormData, name: string) {
   const value = form.get(name);
@@ -18,6 +19,16 @@ export function priceInCents(value: string) {
 
 export function normalizeProductSearch(value: string) {
   return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+}
+
+export function stockLabel(stock: number | null) {
+  if (stock === null) return "Por confirmar";
+  if (stock === 0) return "Agotado";
+  return `${stock} ${stock === 1 ? "unidad" : "unidades"}`;
+}
+
+export function isLowStock(stock: number | null) {
+  return stock !== null && stock >= lowStockRange.min && stock <= lowStockRange.max;
 }
 
 function productOptions(value: string) {

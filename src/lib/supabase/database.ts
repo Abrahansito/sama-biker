@@ -37,6 +37,23 @@ export type CatalogSaleRow = {
   quantity: number;
   unit_price_cents: number;
   total_cents: number;
+  status: "confirmed" | "voided";
+  voided_at: string | null;
+  voided_by: string | null;
+  void_reason: string | null;
+};
+
+export type CatalogSaleEntry = Pick<CatalogSaleRow,
+  "request_id" | "created_at" | "product_code" | "product_name" | "quantity" | "unit_price_cents" | "total_cents" | "status"
+  | "voided_at" | "void_reason"
+>;
+
+type CatalogSalesHistory = {
+  sales: CatalogSaleEntry[];
+  matching_count: number;
+  confirmed_count: number;
+  units_sold: number;
+  total_cents: string;
 };
 
 export type Database = {
@@ -89,6 +106,14 @@ export type Database = {
       };
       record_catalog_sale: {
         Args: { p_request_id: string; p_product_id: string; p_quantity: number; p_unit_price_cents: number };
+        Returns: string;
+      };
+      get_catalog_sales_history: {
+        Args: { p_from: string | null; p_to: string | null; p_query: string; p_page: number; p_page_size: number };
+        Returns: CatalogSalesHistory[];
+      };
+      void_catalog_sale: {
+        Args: { p_request_id: string; p_reason: string };
         Returns: string;
       };
     };

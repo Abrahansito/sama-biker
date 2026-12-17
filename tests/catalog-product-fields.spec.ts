@@ -28,6 +28,16 @@ test("rechaza cantidades y ofertas inválidas antes de subir fotos", () => {
   expect(readProductFields(draft({ colors: Array.from({ length: 13 }, (_, i) => `Color ${i + 1}`).join(",") }))).toHaveProperty("error");
 });
 
+test("la descripción puede omitirse y conserva el límite de 2000 caracteres", () => {
+  const withoutDescription = draft();
+  withoutDescription.delete("description");
+  expect(readProductFields(withoutDescription)).toHaveProperty("values.description", "");
+  expect(readProductFields(draft({ description: "  " }))).toHaveProperty("values.description", "");
+  const maxDescription = "A".repeat(2000);
+  expect(readProductFields(draft({ description: maxDescription }))).toHaveProperty("values.description", maxDescription);
+  expect(readProductFields(draft({ description: `${maxDescription}A` }))).toHaveProperty("error", "Usa hasta 2000 caracteres en la descripción.");
+});
+
 test("conserva los ceros del código y valida el costo sin mezclarlo con la ficha pública", () => {
   expect(readProductFields(draft())).toHaveProperty("internal", { code: null, purchase_price_cents: null });
   const result = readProductFields(draft({ code: "  0007-SB  ", purchasePrice: "24,95" }));

@@ -37,7 +37,7 @@ function toProduct(row: Omit<CatalogRow, "created_at" | "sort_order" | "featured
     sizes: row.sizes,
     colors: row.colors,
     badge: row.badge ?? undefined,
-    description: row.description,
+    description: row.description || undefined,
     features: row.features,
     images: [catalogImageUrl(cover), ...gallery.map(catalogImageUrl)],
   };

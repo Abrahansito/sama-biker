@@ -14,6 +14,7 @@ import type { CatalogInsert } from "@/lib/supabase/database";
 
 type FormResult = { error: string } | null;
 type CategoryResult = { error: string } | { created: string };
+export type ProductSaveResult = { id: string } | { error: string };
 export type SaleInput = { requestId: string; productId: string; quantity: number; unitPriceCents: number };
 export type SaleResult = { status: "saved" } | { status: "rejected"; error: string; stock?: number | null } | { status: "unconfirmed"; error: string };
 
@@ -181,7 +182,7 @@ export async function uploadProductPhoto(form: FormData): Promise<{ path: string
   return error ? { error: "No se pudo subir la foto. Inténtalo de nuevo." } : { path };
 }
 
-export async function saveProduct(id: string | null, originalStock: number | null, form: FormData): Promise<FormResult> {
+export async function saveProduct(id: string | null, originalStock: number | null, form: FormData): Promise<ProductSaveResult> {
   const access = await getCatalogAccess();
   if (access.status !== "admin") return { error: "No tienes permiso para editar el catálogo." };
   const { client } = access;
@@ -233,12 +234,16 @@ export async function saveProduct(id: string | null, originalStock: number | nul
     if (result.error.code === "PGRST202") return { error: "Aplica la migración de datos internos de productos en Supabase antes de guardar." };
     if (result.error.message === "catalog_product_changed") return { error: "El producto o su stock cambió. Recarga la ficha antes de guardar el ajuste de inventario." };
     if (result.error.code === "23503") return { error: "Selecciona una categoría registrada." };
+    if (result.error.code === "23514" && !parsed.values.description && result.error.message.includes("catalog_products_description_check")) {
+      return { error: "Aplica la migración de descripción opcional en Supabase antes de guardar sin descripción." };
+    }
     if (result.error.code === "23505" && result.error.message.includes("catalog_product_internal_code_unique")) {
       return { error: "Ya existe otro producto con ese código." };
     }
     return { error: result.error.code === "23505" ? "Ya existe un producto con ese nombre de enlace." : "No se pudo guardar el producto." };
   }
 
+  if (result.data !== slug) return { error: "No se pudo confirmar el guardado. Revisa la lista de productos antes de reintentar." };
   refreshProduct(slug);
-  redirect(`/admin?editar=${encodeURIComponent(slug)}&guardado=1#editor-producto`);
+  return { id: result.data };
 }

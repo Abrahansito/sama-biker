@@ -4,6 +4,7 @@ export const maxProductPhotos = 8;
 export const maxPhotoBytes = 3 * 1024 * 1024;
 export const photoTypes = ["image/jpeg", "image/png", "image/webp"];
 export const maxProductCodeLength = 64;
+export const maxProductDescriptionLength = 2000;
 export const lowStockRange = { min: 1, max: 3 } as const;
 
 export function field(form: FormData, name: string) {
@@ -62,9 +63,10 @@ export function readProductFields(form: FormData): { values: ProductFields; inte
   const sizes = productOptions(field(form, "sizes"));
   const colors = productOptions(field(form, "colors"));
 
-  if (!name || name.length > 120 || !category || category.length > 60 || !description || description.length > 2000) {
-    return { error: "Revisa el nombre, la categoría y la descripción." };
+  if (!name || name.length > 120 || !category || category.length > 60) {
+    return { error: "Revisa el nombre y la categoría." };
   }
+  if (description.length > maxProductDescriptionLength) return { error: `Usa hasta ${maxProductDescriptionLength} caracteres en la descripción.` };
   if (code.length > maxProductCodeLength) return { error: `Usa un código de hasta ${maxProductCodeLength} caracteres.` };
   if (price === null) return { error: "Escribe un precio de venta válido en soles, con hasta dos decimales." };
   if (purchasePrice && purchase === null) return { error: "Escribe un precio de compra válido en soles, con hasta dos decimales." };
